@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>세븐나이츠 길드 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d111d; --panel:#141a2b; --panel2:#1a2136; --panel3:#212a44; --line:#2a3352; --line2:#364068;
+  --text:#e8eaf3; --mut:#8c93ad; --mut2:#626a87;
+  --gold:#e3b75b; --gold2:#f5d78f; --goldbg:rgba(227,183,91,.12);
+  --win:#5ec98f; --loss:#ea6c6e; --sweep:#7ea9ff; --sweepbg:rgba(126,169,255,.13);
+  --warn:#f0a94a;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+input:disabled,textarea:disabled{opacity:.75;cursor:not-allowed}
+.btn{background:var(--panel3);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--gold)}
+.btn.gold{background:var(--gold);color:#1b1404;border-color:var(--gold);font-weight:700}
+.btn.gold:hover{background:var(--gold2)}
+.btn.danger{border-color:#7a3436;color:#ffb3b4}
+.btn.danger.armed{background:var(--loss);color:#fff}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:18px;padding:10px 18px;background:linear-gradient(180deg,#121830,#0f1424);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.crest{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;cursor:pointer;overflow:hidden;flex:none;background:linear-gradient(145deg,var(--gold2),#a87a22);color:#241800;font-weight:900;font-size:17px;box-shadow:0 0 0 1px rgba(255,255,255,.15) inset}
+.brand b{display:block;font-size:15px;letter-spacing:-.2px}
+.brand small{color:var(--mut);font-size:11px}
+nav{display:flex;gap:4px;flex:1;overflow-x:auto}
+nav a{color:var(--mut);text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:500;white-space:nowrap}
+nav a:hover{color:var(--text);background:var(--panel2)}
+nav a.on{color:var(--gold2);background:var(--goldbg);box-shadow:inset 0 -2px 0 var(--gold)}
+.right{display:flex;align-items:center;gap:10px}
+.status{font-size:12px;color:var(--mut);white-space:nowrap}
+.status.live{color:var(--win)} .status.warn{color:var(--warn)} .status.err{color:var(--loss)}
+
+main{padding:16px 18px 40px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.bar .grow{flex:1}
+.mtabs{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+.mrows{display:flex;flex-direction:column;gap:6px}
+.myr{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ylab{width:58px;color:var(--mut);font-size:12px;font-weight:700}
+.mtw{display:inline-flex;align-items:center}
+.mtab.rm{border-top-right-radius:0;border-bottom-right-radius:0}
+.mdel{height:100%;align-self:stretch;border:1px solid var(--line);border-left:0;border-radius:0 8px 8px 0;background:transparent;color:var(--mut2);cursor:pointer;padding:0 7px;font-size:12px}
+.mdel:hover{color:var(--loss);border-color:var(--loss)}
+.mdel.armed{background:var(--loss);color:#fff;border-color:var(--loss)}
+.mtab{background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer;color:var(--mut);white-space:nowrap}
+.mtab:hover{color:var(--text)}
+.mtab.on{background:var(--goldbg);border-color:var(--gold);color:var(--gold2);font-weight:700}
+.mtab .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--gold);margin-left:5px;vertical-align:middle}
+.hint{color:var(--mut);font-size:12px;line-height:1.6}
+.hint b{color:var(--text);font-weight:500}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--mut);align-items:center;flex-wrap:wrap}
+.sw-chip{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.banner{background:rgba(240,169,74,.1);border:1px solid rgba(240,169,74,.4);color:#ffd9a3;border-radius:9px;padding:9px 12px;margin-bottom:12px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.empty{padding:50px 20px;text-align:center;color:var(--mut)}
+.empty h3{color:var(--text);margin:0 0 8px}
+
+/* tables */
+.wrap{overflow:auto;max-height:calc(100vh - 190px);border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+table.g{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+table.g th,table.g td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;height:34px;text-align:center;white-space:nowrap}
+table.g thead th{position:sticky;top:0;z-index:5;background:var(--panel3);font-weight:500;color:var(--mut);font-size:12px;padding:6px 8px}
+table.g .nm{position:sticky;left:0;z-index:4;background:var(--panel);text-align:left;padding:0 12px;min-width:110px;max-width:150px;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+table.g thead .nm{z-index:6;background:var(--panel3)}
+table.g tr:hover td{background-color:rgba(255,255,255,.018)}
+table.g tr:hover .nm{background:#182036}
+.idx{color:var(--mut2);font-size:11px;margin-right:6px;font-variant-numeric:tabular-nums}
+
+/* siege */
+.wk td{background:var(--panel2)!important;height:30px;font-size:12px;color:var(--mut)}
+.wk .nm{background:var(--panel2)!important;color:var(--gold2);font-weight:700}
+.wk.prev .nm{color:var(--mut)}
+.wk .dt{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px}
+.wk .dt.out{opacity:.55}
+.wk .dt.today b{color:var(--gold2)}
+.dayhd{min-width:104px}
+td.c{position:relative;min-width:104px}
+td.c input{width:100%;height:33px;border:0;border-radius:0;background:transparent;text-align:right;padding:0 26px 0 8px;font-variant-numeric:tabular-nums}
+td.c input:focus{background:#25305a;box-shadow:inset 0 0 0 1.5px var(--gold)}
+td.c.out{background:rgba(0,0,0,.22)} td.c.out input{color:#9aa0b8}
+td.c.today{background:rgba(227,183,91,.07)}
+td.c.sw input{color:var(--sweep)}
+td.c.sw::after{content:"소탕";position:absolute;left:4px;top:2px;font-size:9px;color:var(--sweep);opacity:.85;pointer-events:none}
+td.c .mini{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:5px;border:1px solid var(--line2);background:var(--panel3);color:var(--sweep);font-size:11px;cursor:pointer;opacity:0;padding:0;line-height:1}
+td.c:hover .mini,td.c:focus-within .mini{opacity:1}
+td.sum{min-width:110px;padding:0 10px!important;text-align:right!important;color:var(--mut);font-size:12.5px}
+.prev-block td.c{opacity:.8}
+.sweepday{border:1px solid var(--line2);background:var(--panel3);color:var(--sweep);border-radius:5px;font-size:10.5px;padding:1px 5px;cursor:pointer}
+.sweepday:hover{border-color:var(--sweep)}
+.avg td{background:var(--panel3)!important;font-size:12.5px;color:var(--gold2);padding:0 8px!important;text-align:right!important}
+.avg .nm{color:var(--gold2)}
+
+/* guild war */
+.gwcell{width:100%;height:33px;border:0;background:transparent;cursor:pointer;min-width:62px;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;gap:2px}
+.gwcell:hover{background:rgba(255,255,255,.05)}
+.gwcell .w{color:var(--win);font-weight:700}
+.gwcell .l{color:var(--loss);font-weight:700}
+.gwcell .ms{font-style:normal;font-size:10px;color:var(--warn);margin-left:3px;border:1px solid rgba(240,169,74,.45);border-radius:4px;padding:0 3px}
+.gwcell .ab{font-size:11px;color:var(--loss);opacity:.75}
+.gwcell .fut{color:var(--mut2)}
+th.gh{min-width:70px;line-height:1.5}
+th.gh .sortbtn{padding:1px 6px;font-size:11.5px}
+th.gh b{color:var(--text);font-size:12.5px}
+th.gh.today{background:#3a3220!important;color:var(--gold2)}
+th.gh.today b{color:var(--gold2)}
+td.today-col{background:rgba(227,183,91,.06)}
+td.fut-col{background:rgba(0,0,0,.15)}
+th.st,td.st{min-width:56px;padding:0 8px!important;font-variant-numeric:tabular-nums}
+th.st{cursor:pointer;user-select:none}
+th.st:hover{color:var(--text)}
+th.st.on{color:var(--gold2)}
+td.st{font-size:13px}
+td.st.wr{font-weight:700}
+td.st.sep,th.st.sep{border-right:2px solid var(--line2)}
+.bar-mini{display:block;height:3px;border-radius:2px;background:var(--line);margin-top:2px;overflow:hidden}
+.bar-mini i{display:block;height:100%;background:var(--win)}
+tfoot td{position:sticky;bottom:0;background:var(--panel3)!important;font-size:11.5px;color:var(--mut);z-index:3}
+tfoot .nm{z-index:5}
+.seasoninfo{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.seasoninfo b{color:var(--text)}
+
+/* descent */
+.dccell{width:100%;min-height:44px;border:0;background:transparent;cursor:pointer;padding:4px 10px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:150px}
+.dccell:hover{background:rgba(255,255,255,.05)}
+.dccell .tot{font-variant-numeric:tabular-nums;font-weight:500}
+.dccell .sub{font-size:10.5px;color:var(--mut);display:flex;gap:6px}
+.dccell .sub .up{color:var(--win)} .dccell .sub .dn{color:var(--loss)}
+.tag-sw{color:var(--sweep)}
+.dccell .none{color:var(--mut2)}
+th.ph{min-width:150px;line-height:1.35}
+th.ph.cur{background:#3a3220!important;color:var(--gold2)}
+th.ph.prevp{opacity:.7}
+td.prevp{background:rgba(0,0,0,.2)}
+td.prevp .dccell{opacity:.8}
+td.curp{background:rgba(227,183,91,.05)}
+table.g.dc td{height:46px}
+
+/* decks */
+.decks td{vertical-align:top;height:auto}
+.deck{width:212px;padding:7px;display:flex;flex-direction:column;gap:4px}
+.deck .dh{font-size:11px;color:var(--mut);text-align:left;display:flex;justify-content:space-between}
+.deck .dh b{color:var(--gold2);font-weight:700}
+.deck input,.deck textarea{width:100%;padding:4px 7px;font-size:12.5px;border-radius:6px;background:var(--panel2)}
+.deck .heroes{display:grid;grid-template-columns:1fr;gap:3px}
+.deck .hrow{display:grid;grid-template-columns:1fr 58px;gap:3px}
+.deck input.ring{padding:4px 5px;text-align:center;font-size:12px;border-color:#5a4a2a;background:#201b12;color:#f0d79a}
+.deck input.ring::placeholder{color:#7d6a45}
+.deck input.pet{border-color:#3b4d7a;background:#18213b}
+.deck input.pet::placeholder{color:#6f84b8}
+.deck input.spd{padding:4px 5px;text-align:center;font-size:12px;border-color:#2f5a4a;background:#122019;color:#9fe6c4}
+.deck input.spd::placeholder{color:#4f8a70}
+.deck textarea{resize:vertical;min-height:30px;font-size:12px;color:#c9cde0}
+.deck .hit{border-color:var(--gold)!important;background:#3a3220!important;color:var(--gold2)}
+tr.nohit{opacity:.3}
+.deckgrid{display:flex;flex-wrap:wrap;gap:10px}
+.dcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.dcn{padding:7px 9px 0;font-weight:700;font-size:15.5px}
+.decks .nm{vertical-align:middle;background:var(--panel);font-size:16px}
+.decks .nm .idx{font-size:12px}
+
+.notes{display:flex;flex-direction:column;gap:12px;max-width:760px}
+.note .nh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.note .nh b{font-size:16px;color:var(--gold2)}
+.note .nd{color:var(--mut);font-size:12px;margin-left:auto}
+.latest{font-size:11px;background:var(--goldbg);color:var(--gold2);border:1px solid var(--gold);border-radius:5px;padding:1px 6px}
+.note ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.note li{display:flex;gap:9px;align-items:flex-start;line-height:1.55}
+.ntag{flex:none;font-size:11px;border:1px solid;border-radius:5px;padding:0 6px;margin-top:2px;font-weight:700}
+.newdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:5px;vertical-align:top}
+.newdot[hidden]{display:none}
+.wtabs{display:flex;flex-wrap:wrap;gap:5px}
+.wtab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px 12px;cursor:pointer;color:var(--mut);position:relative;min-width:92px}
+.wtab b{font-size:13px;color:var(--text);font-weight:700}
+.wtab span{font-size:11px}
+.wtab:hover{border-color:var(--line2)}
+.wtab.on{background:var(--goldbg);border-color:var(--gold)}
+.wtab.on b{color:var(--gold2)}
+.wtab.prevw b{color:var(--mut)}
+.wtab .dot{position:absolute;top:6px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.sortbtn{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line2);border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--text);font-size:12px;font-weight:500;white-space:nowrap}
+.sortbtn small{color:var(--mut);font-weight:400}
+.sortbtn .si{color:var(--mut2);font-size:10px}
+.sortbtn:hover{border-color:var(--gold)}
+.sortbtn.on{background:var(--goldbg);border-color:var(--gold);color:var(--gold2)}
+.sortbtn.on .si{color:var(--gold2)}
+.sortnote{font-size:12px;color:var(--mut);display:inline-flex;gap:6px;align-items:center}
+.sortnote b{color:var(--gold2)}
+.dhd{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:4px}
+th.outh{opacity:.6}
+th.todayh{background:#3a3220!important}
+.tdy{font-size:10px;color:var(--gold2)}
+th.sumh{min-width:110px}
+.crest img{width:100%;height:100%;object-fit:cover;display:block}
+.crest:hover{outline:2px solid var(--gold2);outline-offset:1px}
+.logoprev{width:96px;height:96px;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,var(--gold2),#a87a22);color:#241800;font-weight:900;font-size:44px;margin:6px auto 14px}
+.logoprev img{width:100%;height:100%;object-fit:cover}
+.emptysel{font-size:12.5px;padding:4px 8px}
+.emptysel.on,.emptybtn.on{border-color:var(--sweep);color:var(--sweep);background:var(--sweepbg)}
+.emptynote{font-size:12px;color:var(--mut);display:inline-flex;gap:6px;align-items:center}
+.emptynote b{color:var(--sweep)}
+table.g.pf td{height:42px;padding:0 8px}
+.pwr{display:flex;align-items:center;gap:8px}
+.pwr input{width:96px;text-align:right;font-variant-numeric:tabular-nums}
+.grade{min-width:44px;text-align:center;font-size:12px;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:6px;padding:2px 7px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.grade.none{color:var(--mut2);border-color:var(--line)}
+.arena{display:flex;gap:6px}
+.tiersel{min-width:122px;font-weight:700;background:var(--panel2)}
+.tiersel option,.tiersel optgroup{background:var(--panel2)}
+.lgsel{min-width:108px}
+.lgsel.lg3{color:#ffe27a}.lgsel.lg2{color:#7ea9ff}.lgsel.lg1{color:#4fd1a5}
+.gradesum{display:flex;gap:6px;flex-wrap:wrap}
+.gchip{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:7px;padding:3px 9px}
+.gchip b{color:var(--c);margin-right:2px}
+#nameSortBtn.on{background:var(--goldbg);border-color:var(--gold);color:var(--gold2);font-weight:700}
+.jd{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mut)}
+.jd input{width:128px;padding:4px 6px;font-size:12px;flex:none}
+.gwcell .pre{font-size:10.5px;color:var(--mut2)}
+.modal-card{width:min(820px,100%)}
+.cchk{display:flex;gap:4px}
+.cbox{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:11px;padding:2px 0;border-radius:5px;border:1px solid var(--line2);background:transparent;color:var(--mut);cursor:pointer}
+.cbox i{font-style:normal;width:11px;height:11px;border:1px solid var(--mut2);border-radius:3px;display:inline-grid;place-items:center;font-size:9px;line-height:1}
+.cbox.on{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);font-weight:700}
+.cbox.on i{background:var(--c);border-color:var(--c);color:#111}
+.cbox:disabled{cursor:not-allowed}
+.cfilter{display:inline-flex;gap:4px}
+.cfbtn{border:1px solid var(--line2);background:var(--panel2);color:var(--mut);border-radius:8px;padding:5px 11px;cursor:pointer;font-size:12.5px}
+.cfbtn .num{opacity:.7;font-size:11px}
+.cfbtn:hover{color:var(--text)}
+.cfbtn.on{border-color:var(--c,var(--gold));color:var(--c,var(--gold2));background:color-mix(in srgb,var(--c,var(--gold)) 14%,transparent);font-weight:700}
+.sugwrap{max-width:820px}
+.sugform{display:flex;flex-direction:column;gap:8px}
+.sugform textarea{width:100%;resize:vertical;line-height:1.5}
+.sugrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sugrow textarea{flex:1;min-width:200px;resize:vertical}
+.sugcard{margin-top:10px}
+.sugcard.done{opacity:.72}
+.sughd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sughd .grow{flex:1}
+.sugbody{margin:8px 0 2px;white-space:pre-wrap;line-height:1.6}
+.sugreply{margin-top:8px;padding:8px 10px;border-left:3px solid var(--gold);background:var(--goldbg);border-radius:0 8px 8px 0}
+.sugreply b{color:var(--gold2)}
+.sugreply div{white-space:pre-wrap;margin-top:3px;line-height:1.55}
+.sugadmin{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+.sugst{display:flex;gap:4px}
+.stag{font-size:11px;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:5px;padding:1px 7px}
+.stbtn{font-size:12px;border:1px solid var(--line2);background:transparent;color:var(--mut);border-radius:6px;padding:3px 10px;cursor:pointer}
+.stbtn.on{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);font-weight:700}
+.newtag{font-size:10px;font-weight:900;color:#1b1404;background:var(--gold);border-radius:4px;padding:1px 5px}
+td.exc{box-shadow:inset 0 0 0 2px #c08cff;background:rgba(192,140,255,.08)}
+.gwcell .exl{font-size:11px;color:#c08cff;font-weight:700}
+.gwcell .exs{font-style:normal;font-size:10px;color:#c08cff;margin-left:3px;border:1px solid rgba(192,140,255,.5);border-radius:4px;padding:0 3px}
+.bdform{display:flex;flex-direction:column;gap:8px}
+.bdform textarea{width:100%;resize:vertical;line-height:1.55}
+.bdpost{margin-top:10px}
+.bdpost.pinned{border-color:var(--gold);box-shadow:0 0 0 1px rgba(227,183,91,.25)}
+.bdtitle{font-size:15px}
+.pin{font-size:11px;color:var(--gold2)}
+.cdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.tally{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:6px 10px;background:var(--panel2);border-radius:8px;font-size:13px}
+.bdtools{display:flex;gap:10px;align-items:center;margin-top:8px}
+.linkbtn{background:none;border:0;color:var(--mut);cursor:pointer;font-size:12px;padding:2px 0}
+.linkbtn:hover{color:var(--text)}
+.linkbtn.danger:hover,.linkbtn.armed{color:var(--loss)}
+.linkbtn.armed{font-weight:700}
+.cmts{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.cmt{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;font-size:13.5px}
+.cmt .cmtbody{white-space:pre-wrap;flex:1;min-width:120px;line-height:1.5}
+.cmtform{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.cmtform input{flex:1;min-width:160px}
+.votes{display:inline-flex;gap:4px}
+.bkbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.cfilter{flex-wrap:wrap;gap:6px}
+.cfgrp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.cfgrp .cfbtn{border:0;border-radius:0}
+.cfupd{display:inline-flex;align-items:center;gap:4px;padding:0 6px;font-size:11px;color:var(--mut);border-left:1px solid var(--line);background:var(--panel)}
+.cfupd input{padding:2px 4px;font-size:11.5px;border:0;background:transparent;width:118px;color:var(--c)}
+.cchk{display:flex;flex-wrap:wrap;gap:3px 6px}
+.cg{display:inline-flex;align-items:center;gap:2px}
+.cg i{font-style:normal;font-size:10.5px;color:var(--c);font-weight:700;margin-right:1px}
+.cbox{flex:none;min-width:19px;height:19px;padding:0 4px;font-size:11px;border-radius:5px}
+.cbox.on{background:var(--c);color:#111;border-color:var(--c)}
+.legacy{font-size:10.5px;color:var(--warn)}
+.cfgrp2{display:inline-flex;align-items:center;gap:3px;padding:2px 4px 2px 6px;border:1px solid var(--line);border-radius:9px}
+.cfgrp2 .cfl{font-size:11.5px;color:var(--c);font-weight:700;margin-right:2px}
+.cfgrp2 .cfbtn{padding:3px 8px}
+.cfgrp2 .cfupd{border-left:1px solid var(--line);margin-left:3px;background:none}
+.cmpgrid{display:grid;gap:10px;overflow-x:auto;align-items:start}
+.cmpcol{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:var(--r);min-width:240px}
+.cmphd{background:var(--panel);padding:8px 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:5px;z-index:2;border-radius:var(--r) var(--r) 0 0}
+.cmpt{display:flex;align-items:center;gap:8px}
+.cmpt b{color:var(--c);font-size:15px}
+.cmpt .num{color:var(--mut);font-size:12px}
+.cmpt .linkbtn{margin-left:auto}
+.cmphd .cfupd{border:0;padding:0;background:none}
+.tally2{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11.5px;color:var(--mut)}
+.tally2 b{color:var(--text)}
+.cmpbody{padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.heroq{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.heroq input{width:82px;padding:4px 6px;font-size:12.5px}
+table.g tr td.low,table.g tr:hover td.low{background:rgba(234,108,110,.16)}
+table.g tr td.low.today-col,table.g tr:hover td.low.today-col{background:rgba(234,108,110,.22)}
+table.g tr:hover td.exc{background:rgba(192,140,255,.08)}
+.lowchip{display:inline-block;width:11px;height:11px;border-radius:3px;background:rgba(234,108,110,.45);vertical-align:-1px;margin-right:4px}
+th.ckh{min-width:80px;padding:0 6px!important}
+td.ckc{padding:0 6px!important;white-space:nowrap}
+.ck{width:20px;height:20px;margin:0 2px;border-radius:5px;border:1px solid var(--line2);background:var(--panel2);color:#111;font-size:12px;font-weight:900;cursor:pointer;padding:0;line-height:1;vertical-align:middle}
+.ck:hover:not(:disabled){border-color:var(--gold)}
+.ck.on{background:var(--gold);border-color:var(--gold)}
+.mllist{padding:6px 14px}
+.mlmon{font-size:12px;font-weight:700;color:var(--gold2);margin:12px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.mlmon:first-child{margin-top:4px}
+.mlrow{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px dashed rgba(255,255,255,.05);flex-wrap:wrap}
+.mldate{width:72px;color:var(--mut);font-size:12.5px}
+.mlwhat b{font-weight:700}
+.mlrow .grow{flex:1}
+.mlname{width:170px;padding:3px 7px;font-size:13px;font-weight:700}
+.mlname::placeholder{font-weight:400}
+.mlhint{margin-left:6px;font-size:11.5px}
+.approx{display:inline-block;margin-left:4px;font-size:9.5px;color:var(--warn);border:1px solid rgba(240,169,74,.5);border-radius:4px;padding:0 3px}
+.mldate{width:96px}
+/* popover / modal / toast */
+.pop{position:fixed;z-index:60;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.55);padding:12px 14px;min-width:270px;max-width:340px}
+.pop h4{margin:0 0 2px;font-size:14px}
+.pop .sub{color:var(--mut);font-size:12px;margin-bottom:10px}
+.pop .row{display:flex;align-items:center;gap:6px;margin:6px 0}
+.pop .row label{width:34px;color:var(--mut);font-size:12px}
+.pick{width:32px;height:30px;border-radius:7px;border:1px solid var(--line2);background:var(--panel3);cursor:pointer;font-variant-numeric:tabular-nums}
+.pick:hover:not(:disabled){border-color:var(--gold)}
+.pick.on.w{background:var(--win);color:#06200f;border-color:var(--win);font-weight:700}
+.pick.on.l{background:var(--loss);color:#2a0607;border-color:var(--loss);font-weight:700}
+.pick:disabled{opacity:.25;cursor:not-allowed}
+.pop .foot{display:flex;gap:6px;justify-content:space-between;margin-top:10px;align-items:center}
+.pop .info{font-size:12px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;background:var(--panel3);border:1px solid var(--line2);font-size:12px;font-variant-numeric:tabular-nums}
+.chip.top{border-color:var(--gold);color:var(--gold2)}
+.chip.s{color:var(--sweep)}
+.chip.top.s{color:var(--gold2)}
+.chip button{background:none;border:0;color:var(--mut);cursor:pointer;padding:0 1px}
+.chip button:hover{color:var(--loss)}
+.pop .tot{font-size:18px;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
+.pop hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.pop input{width:100%}
+.modal{position:fixed;inset:0;z-index:70;background:rgba(5,8,16,.7);display:grid;place-items:center;padding:20px}
+.modal[hidden],.pop[hidden]{display:none}
+.modal-card{background:var(--panel);border:1px solid var(--line2);border-radius:14px;width:min(520px,100%);max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.modal-card h3{margin:0 0 4px;font-size:17px}
+.modal-card .hint{margin-bottom:12px}
+.mlist{display:flex;flex-direction:column;gap:5px;margin-top:12px}
+.mrow{display:flex;gap:6px;align-items:center}
+.mrow .idx{width:20px;text-align:right}
+.mrow input{flex:1;min-width:0}
+.mrow .btn{flex:none}
+.field{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.field span{font-size:12px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#2b3252;border:1px solid var(--line2);padding:9px 16px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:90;font-size:13px}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+body.ro .mini,body.ro .sweepday{display:none}
+@media (max-width:700px){
+  .top{flex-wrap:wrap;gap:8px;padding:8px 12px}
+  nav{order:3;width:100%;flex:none}
+  main{padding:12px 10px 30px}
+  .wrap{max-height:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="crest" id="crest" data-act="logoModal" title="눌러서 로고 변경">7</div><div><b>길드 관리</b><small>세븐나이츠</small></div></div>
+  <nav id="tabs">
+    <a href="#siege" data-tab="siege">공성전</a>
+    <a href="#gw" data-tab="gw">길드전</a>
+    <a href="#descent" data-tab="descent">강림</a>
+    <a href="#decks" data-tab="decks">길드전 덱</a>
+    <a href="#profile" data-tab="profile">프로필</a>
+    <a href="#mlog" data-tab="mlog">길드원 로그</a>
+    <a href="#board" data-tab="board">운영진 게시판<span id="bdNew" class="newdot" hidden></span></a>
+    <a href="#suggest" data-tab="suggest">건의함<span id="sugNew" class="newdot" hidden></span></a>
+    <a href="#notes" data-tab="notes">패치노트<span id="notesNew" class="newdot" hidden></span></a>
+  </nav>
+  <div class="right">
+    <span id="status" class="status">연결 중…</span>
+    <button class="btn" data-act="openBackup" title="데이터 백업·복원">💾</button>
+    <button class="btn" id="nameSortBtn" data-act="toggleNameSort" title="모든 탭에서 길드원을 이름 가나다순으로 보기">가나다순</button>
+    <button class="btn" data-act="openMembers">👥 길드원 <span id="memCount" class="num"></span></button>
+  </div>
+</header>
+<main id="main"></main>
+<div id="pop" class="pop" hidden></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div id="toast" class="toast"></div>
+<datalist id="heroList"></datalist>
+<datalist id="petList"></datalist>
+
+<script>window.__fbReady = new Promise(r => { window.__fbResolve = r; });</script>
+<script type="module">
+// Firebase(Firestore) 연결 — 로그인 없이 링크로 접속
+const firebaseConfig = {
+  apiKey: "AIzaSyBGXCpahv1tHjfg-KLGp7XiNzc3zswMQa0",
+  authDomain: "mvpi-c0873.firebaseapp.com",
+  projectId: "mvpi-c0873",
+  storageBucket: "mvpi-c0873.firebasestorage.app",
+  messagingSenderId: "526200574088",
+  appId: "1:526200574088:web:cb1439f5e92af7b6404f3d"
+};
+try {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const F = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const fs = F.initializeFirestore(initializeApp(firebaseConfig), { ignoreUndefinedProperties: true });
+  const CODE = { "permission-denied": "invalid_argument", "invalid-argument": "invalid_argument", "resource-exhausted": "resource_exhausted", "not-found": "invalid_argument" };
+  const err = e => ({ code: CODE[e && e.code] || "unavailable", message: (e && e.message) || "" });
+  const wrap = p => p.catch(e => { throw err(e); });
+  const meta = m => ({ fromCache: m.fromCache, hasPendingWrites: m.hasPendingWrites });
+  const wDoc = s => ({ id: s.id, exists: s.exists(), data: () => s.data(), metadata: meta(s.metadata) });
+  const wQ = q => ({ docs: q.docs.map(wDoc), size: q.size, empty: q.empty, docChanges: () => [], metadata: meta(q.metadata) });
+  const docRef = path => {
+    const r = F.doc(fs, path);
+    return {
+      id: r.id, path,
+      get: async () => wDoc(await wrap(F.getDoc(r))),
+      set: d => wrap(F.setDoc(r, d)),
+      update: d => wrap(F.setDoc(r, d, { merge: true })), // 중첩된 값은 합쳐서 저장
+      delete: () => wrap(F.deleteDoc(r)),
+      onSnapshot: (next, error) => F.onSnapshot(r, s => next(wDoc(s)), e => error && error(err(e))),
+    };
+  };
+  const query = (col, cons) => ({
+    where: (f, op, v) => query(col, [...cons, F.where(f, op, v)]),
+    orderBy: (f, d) => query(col, [...cons, F.orderBy(f, d)]),
+    limit: n => query(col, [...cons, F.limit(n)]),
+    doc: id => docRef(col + "/" + (id || Math.random().toString(36).slice(2))),
+    get: async () => wQ(await wrap(F.getDocs(F.query(F.collection(fs, col), ...cons)))),
+    onSnapshot: (next, error) => F.onSnapshot(F.query(F.collection(fs, col), ...cons), q => next(wQ(q)), e => error && error(err(e))),
+  });
+  window.__fbResolve({ doc: docRef, collection: p => query(p, []) });
+} catch (e) { console.error(e); window.__fbResolve(null); }
+</script>
+<script>
+"use strict";
+/* ================= utils ================= */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const fmtD = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return fmtD(d); };
+const dow = s => parseD(s).getDay();
+const mondayOf = s => addDays(s, -((dow(s) + 6) % 7));
+const todayStr = () => fmtD(new Date());
+const DOW = ["일","월","화","수","목","금","토"];
+const md = s => { const d = parseD(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const mdw = s => `${md(s)}(${DOW[dow(s)]})`;
+const daysDiff = (a, b) => Math.round((parseD(b) - parseD(a)) / 86400000);
+const nextMonth = m => { let [y, mo] = m.split("-").map(Number); mo++; if (mo > 12) { mo = 1; y++; } return `${y}-${pad(mo)}`; };
+const prevMonth = m => { let [y, mo] = m.split("-").map(Number); mo--; if (mo < 1) { mo = 12; y--; } return `${y}-${pad(mo)}`; };
+const monthLast = m => addDays(nextMonth(m) + "-01", -1);
+const monthsBetween = (a, b) => { const out = []; let m = a; let g = 0; while (m <= b && g++ < 240) { out.push(m); m = nextMonth(m); } return out; };
+const monthLabel = m => { const [y, mo] = m.split("-").map(Number); return `${y}년 ${mo}월`; };
+const fmtNum = n => (n == null || n === "" || isNaN(n)) ? "" : Math.round(n).toLocaleString("ko-KR");
+function parseNum(str) {
+  if (str == null) return null;
+  const s = String(str).replace(/[,\s원점]/g, "");
+  if (s === "") return null;
+  const m = s.match(/^(?:([\d.]+)억)?(?:([\d.]+)만)?([\d.]+)?$/);
+  if (!m || (!m[1] && !m[2] && !m[3])) return NaN;
+  let t = 0;
+  if (m[1]) t += parseFloat(m[1]) * 1e8;
+  if (m[2]) t += parseFloat(m[2]) * 1e4;
+  if (m[3]) t += parseFloat(m[3]);
+  return isNaN(t) ? NaN : Math.round(t);
+}
+const isObj = x => x && typeof x === "object" && !Array.isArray(x);
+function deepMerge(a, b) {
+  const out = isObj(a) ? { ...a } : {};
+  for (const k in b) out[k] = isObj(b[k]) ? deepMerge(isObj(out[k]) ? out[k] : {}, b[k]) : b[k];
+  return out;
+}
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
+const uid = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); }
+
+const START_MONTH = "2026-11";
+const DEFAULT_ANCHOR = "2026-11-02";
+const MAX_MEMBERS = 30;
+
+/* ================= state ================= */
+const curMonth = todayStr().slice(0, 7);
+const S = {
+  members: {}, cfg: {}, mlog: {}, mlogFilter: "all", mlogQ: "", mlogArm: null, board: {}, bdFilter: "all", bdEdit: null, bdArm: null, sug: {}, sugFilter: "open", sugArm: null, siege: {}, gw: {}, descent: {}, decks: {}, profiles: {},
+  ready: {},
+  tab: "siege",
+  siegeMonth: curMonth, siegeMember: "",
+  gwSeason: null, sort: { sg: null, dc: null, gw: null, pf: null }, empty: { sg: null, dc: null, gw: null }, siegeWeek: {}, descRound: {},
+  descMonth: curMonth,
+  deckQ: "", deckSel: [], deckHeroes: ["", "", ""],
+  pop: null, modal: null,
+};
+let db = null, userCap = null, mode = "connecting", readOnly = false, loadTimer = null;
+const exists = new Set();
+
+let nameSort = (() => { try { return localStorage.getItem("nameSort") === "1"; } catch (e) { return false; } })();
+// 화면에 보여줄 순서: 가나다순이 켜져 있으면 이름순, 아니면 길드원 관리에서 정한 기본 순서
+function viewMembers() {
+  const l = memberList();
+  return nameSort ? l.sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true }) || a.o - b.o) : l;
+}
+function memberList() {
+  return Object.entries(S.members)
+    .filter(([, v]) => v && v.name)
+    .map(([id, v]) => ({ id, name: v.name, o: v.o ?? 0, c: v.c ?? 0, j: /^\d{4}-\d\d-\d\d$/.test(v.j || "") ? v.j : null }))
+    .sort((a, b) => a.o - b.o || a.c - b.c);
+}
+
+/* ================= mock db (preview fallback) ================= */
+function makeMockDb() {
+  const store = new Map(); const ls = new Set();
+  const snap = p => { const d = store.get(p); return { id: p.split("/").pop(), exists: !!d, data: () => d ? JSON.parse(JSON.stringify(d)) : undefined, metadata: { fromCache: false, hasPendingWrites: false } }; };
+  const notify = () => ls.forEach(l => l());
+  const docRef = p => ({
+    id: p.split("/").pop(), path: p,
+    get: async () => snap(p),
+    set: async d => { store.set(p, JSON.parse(JSON.stringify(d))); notify(); },
+    update: async d => { if (!store.has(p)) throw { code: "invalid_argument", message: "missing" }; store.set(p, deepMerge(store.get(p), d)); notify(); },
+    delete: async () => { store.delete(p); notify(); },
+    onSnapshot: next => { const l = () => next(snap(p)); ls.add(l); setTimeout(l, 0); return () => ls.delete(l); },
+  });
+  const run = (col, f) => {
+    const n = col.split("/").length + 1;
+    const docs = [...store.keys()].filter(p => p.startsWith(col + "/") && p.split("/").length === n).sort().map(snap)
+      .filter(s => f.every(([a, op, v]) => { const x = s.data()[a]; return op === ">=" ? x >= v : op === "<=" ? x <= v : op === "==" ? x === v : true; }));
+    return { docs, size: docs.length, empty: !docs.length, docChanges: () => [], metadata: { fromCache: false, hasPendingWrites: false } };
+  };
+  const query = (col, f) => ({
+    where: (a, op, v) => query(col, [...f, [a, op, v]]),
+    orderBy: () => query(col, f), limit: () => query(col, f),
+    doc: id => docRef(col + "/" + id),
+    get: async () => run(col, f),
+    onSnapshot: next => {
+      const l = () => next(run(col, f));
+      ls.add(l); setTimeout(l, 0); return () => ls.delete(l);
+    },
+  });
+  return { doc: docRef, collection: p => query(p, []) };
+}
+
+/* ================= db plumbing ================= */
+function markLive(meta) {
+  if (meta && !meta.fromCache && (mode === "connecting" || mode === "slow")) { mode = "live"; clearTimeout(loadTimer); renderStatus(); }
+}
+function onErr(e) {
+  console.error(e);
+  if (e && e.code === "revoked") { readOnly = true; }
+  mode = "error"; clearTimeout(loadTimer); renderStatus();
+}
+function subDoc(path, cb, key) {
+  return db.doc(path).onSnapshot(s => {
+    markLive(s.metadata);
+    if (s.exists) exists.add(path); else exists.delete(path);
+    cb(s.exists ? s.data() : null); S.ready[key] = true; schedule();
+  }, onErr);
+}
+function subCol(q, col, cb, key) {
+  return q.onSnapshot(snap => {
+    markLive(snap.metadata);
+    const o = {}; snap.docs.forEach(d => { exists.add(col + "/" + d.id); o[d.id] = d.data(); });
+    cb(o); S.ready[key] = true; schedule();
+  }, onErr);
+}
+const wq = {};
+function errMsg(e) {
+  if (!e) return "저장 실패";
+  if (e.code === "quota_exceeded") return "저장 공간이 가득 찼어요: " + (e.message || "");
+  if (e.code === "resource_exhausted") return "요청이 너무 많아요. 잠시 후 다시 시도하세요.";
+  if (e.code === "invalid_argument") return "저장 권한이 없거나 잘못된 값이에요.";
+  return "저장 실패: " + (e.message || e.code || "");
+}
+function canWrite() { if (readOnly) { toast("읽기 전용 상태라 수정할 수 없어요"); return false; } if (!db) { toast("아직 연결 중이에요"); return false; } return true; }
+function enqueue(path, fn) {
+  wq[path] = (wq[path] || Promise.resolve()).then(fn).catch(e => {
+    console.error(e); toast(errMsg(e));
+    if (e && e.code === "invalid_argument") { readOnly = true; document.body.classList.add("ro"); renderStatus(); schedule(); }
+  });
+  return wq[path];
+}
+function patchDoc(path, patch, base = {}) {
+  if (!canWrite()) return;
+  return enqueue(path, async () => {
+    const ref = db.doc(path);
+    let has = exists.has(path);
+    if (!has) { const s = await ref.get(); has = s.exists; }
+    if (has) await ref.update(patch); else await ref.set(deepMerge(base, patch));
+    exists.add(path);
+  });
+}
+function setDoc(path, data) {
+  if (!canWrite()) return;
+  return enqueue(path, async () => { await db.doc(path).set(data); exists.add(path); });
+}
+function delDoc(path) {
+  if (!canWrite()) return;
+  return enqueue(path, async () => { await db.doc(path).delete(); exists.delete(path); });
+}
+
+let siegeUnsub = null, siegeKey = "";
+function siegeWeeks(month) {
+  const first = month + "-01", last = monthLast(month);
+  const fm = mondayOf(first), lm = mondayOf(last);
+  const w = []; for (let m = addDays(fm, -7); m <= lm; m = addDays(m, 7)) w.push(m);
+  return w;
+}
+function ensureSiegeSub() {
+  if (!db) return;
+  const w = siegeWeeks(S.siegeMonth);
+  const a = addDays(w[0], -7), b = addDays(w[w.length - 1], 6);
+  const k = a + b; if (k === siegeKey) return;
+  siegeKey = k; if (siegeUnsub) siegeUnsub();
+  S.ready.siege = false;
+  siegeUnsub = subCol(db.collection("siege").where("date", ">=", a).where("date", "<=", b), "siege", o => { S.siege = o; }, "siege");
+}
+
+async function init() {
+  renderAll();
+  loadTimer = setTimeout(() => { if (mode === "connecting") { mode = "slow"; renderStatus(); } }, 10000);
+  let realDb = null;
+  try { realDb = await Promise.race([window.__fbReady, new Promise(r => setTimeout(() => r(null), 15000))]); } catch (e) { realDb = null; }
+  if (realDb) { db = realDb; }
+  else { db = makeMockDb(); mode = "fail"; clearTimeout(loadTimer); }
+  // 로그인이 없으므로: 관리진 모두 같은 권한, 내 글 구분용 아이디는 브라우저마다 하나
+  amOwner = true;
+  try { myId = localStorage.getItem("myId"); if (!myId) { myId = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem("myId", myId); } } catch (e) { myId = null; }
+  renderStatus();
+  subDoc("guild/members", d => { S.members = (d && d.m) || {}; }, "members");
+  subDoc("config/main", d => { S.cfg = d || {}; }, "cfg");
+  subCol(db.collection("gw"), "gw", o => { S.gw = o; }, "gw");
+  subCol(db.collection("descent"), "descent", o => { S.descent = o; }, "descent");
+  subCol(db.collection("decks"), "decks", o => { S.decks = o; }, "decks");
+  subCol(db.collection("profiles"), "profiles", o => { S.profiles = o; }, "profiles");
+  subCol(db.collection("suggestions"), "suggestions", o => { S.sug = o; }, "sug");
+  subCol(db.collection("board"), "board", o => { S.board = o; }, "board");
+  subCol(db.collection("mlog"), "mlog", o => { S.mlog = o; }, "mlog");
+  ensureSiegeSub();
+}
+
+/* ================= rendering core ================= */
+let rafPending = false;
+// 글자 칸에 입력하는 동안에는 화면을 다시 그리지 않음 (빠르게 칠 때 한글 조합이 ㄱㅣ처럼 끊기는 문제 방지)
+// 칸에서 벗어나는 순간 밀린 갱신을 한 번에 반영
+let composing = false, pendingRender = false;
+function isEditing() {
+  const a = document.activeElement;
+  if (!a || !a.dataset || !a.dataset.k || a.id === "deckQ" || a.id === "mlogQ" || (a.dataset.k || "").startsWith("heroq|")) return false;
+  return a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !["date", "file", "checkbox", "radio"].includes(a.type));
+}
+document.addEventListener("compositionstart", () => { composing = true; });
+document.addEventListener("compositionend", () => { composing = false; });
+document.addEventListener("focusout", () => { setTimeout(() => { if (pendingRender && !composing) { pendingRender = false; renderAll(); } }, 0); });
+function schedule() {
+  if (composing || isEditing()) { pendingRender = true; return; }
+  if (rafPending) return; rafPending = true;
+  requestAnimationFrame(() => {
+    rafPending = false;
+    if (composing || isEditing()) { pendingRender = true; return; }
+    renderAll();
+  });
+}
+function renderInto(el, html) {
+  const a = document.activeElement;
+  let k = null, val, ss, se;
+  if (a && el.contains(a) && a.dataset && a.dataset.k) { k = a.dataset.k; val = a.value; try { ss = a.selectionStart; se = a.selectionEnd; } catch (e) {} }
+  const scrolls = {}; el.querySelectorAll("[data-scroll]").forEach(n => scrolls[n.dataset.scroll] = [n.scrollTop, n.scrollLeft]);
+  el.innerHTML = html;
+  el.querySelectorAll("[data-scroll]").forEach(n => { const s = scrolls[n.dataset.scroll]; if (s) { n.scrollTop = s[0]; n.scrollLeft = s[1]; } });
+  if (k) {
+    const n = el.querySelector(`[data-k="${CSS.escape(k)}"]`);
+    if (n) { n.value = val; n.focus({ preventScroll: true }); try { n.setSelectionRange(ss, se); } catch (e) {} }
+  }
+}
+function renderStatus() {
+  const st = $("#status");
+  const map = {
+    connecting: ["연결 중…", ""], slow: ["연결 지연 — 최신이 아닐 수 있어요", "warn"],
+    live: ["● 실시간 공유 중", "live"], mock: ["미리보기 · 저장되지 않음", "warn"], fail: ["서버 연결 실패 · 저장되지 않음 (새로고침해 보세요)", "err"], error: ["연결 오류", "err"],
+  };
+  let [t, c] = map[mode] || map.connecting;
+  if (readOnly && mode !== "mock" && mode !== "fail") { t = "읽기 전용"; c = "warn"; }
+  st.textContent = t; st.className = "status " + c;
+}
+function renderAll() {
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === S.tab));
+  try { $("#notesNew").hidden = localStorage.getItem("lastNote") === NOTES[0].v; } catch (e) {}
+  $("#bdNew").hidden = S.tab === "board" || !bdHasNew();
+  { const ls = lastSugSeen(); $("#sugNew").hidden = S.tab === "suggest" || !Object.values(S.sug).some(x => x && x.c > ls && x.uid !== myId); }
+  renderCrest();
+  { const b = $("#nameSortBtn"); b.classList.toggle("on", nameSort); b.textContent = nameSort ? "가나다순 ✓" : "가나다순"; }
+  $("#memCount").textContent = `${memberList().length}/${MAX_MEMBERS}`;
+  // 덱 탭: 검색창은 그대로 두고 표만 갱신 (한글 입력 조합이 깨지지 않게)
+  const parts = S.tab === "decks" && $("#deckQ") ? renderDecks(true) : null;
+  const mlogPart = S.tab === "mlog" && $("#mlogQ") && document.activeElement && document.activeElement.id === "mlogQ" ? renderMlog(true) : null;
+  if (mlogPart) {
+    renderInto($("#mlogBody"), mlogPart);
+  } else if (parts) {
+    renderInto($("#deckBody"), parts.body);
+    $("#deckHint").innerHTML = parts.hint; $("#deckInfo").innerHTML = parts.info; $("#deckFilter").innerHTML = parts.filter;
+  } else {
+    const R = { siege: renderSiege, gw: renderGW, descent: renderDescent, decks: renderDecks, profile: renderProfile, mlog: renderMlog, board: renderBoard, suggest: renderSug, notes: renderNotes }[S.tab];
+    renderInto($("#main"), R());
+  }
+  renderPop(); renderModal();
+}
+const RO = () => readOnly ? "disabled" : "";
+function needMembers() {
+  if (!S.ready.members) return `<div class="empty">불러오는 중…</div>`;
+  return `<div class="empty"><h3>아직 길드원이 없어요</h3><p>길드원을 먼저 추가하면 모든 탭에 같은 명단이 적용돼요.</p><button class="btn gold" data-act="openMembers">👥 길드원 추가</button></div>`;
+}
+const seenMonths = (() => { try { return JSON.parse(localStorage.getItem("seenMonths") || "{}"); } catch (e) { return {}; } })();
+function rememberMonth(act, m) {
+  const a = seenMonths[act] || (seenMonths[act] = []);
+  if (!a.includes(m)) { a.push(m); try { localStorage.setItem("seenMonths", JSON.stringify(seenMonths)); } catch (e) {} }
+}
+function forgetMonth(act, m) {
+  seenMonths[act] = (seenMonths[act] || []).filter(x => x !== m);
+  try { localStorage.setItem("seenMonths", JSON.stringify(seenMonths)); } catch (e) {}
+}
+function monthTabs(sel, act, extraMonths) {
+  const base = new Set(monthsBetween(START_MONTH, curMonth));
+  const ms = [...new Set([...base, sel, ...extraMonths, ...(seenMonths[act] || [])])].sort();
+  const years = {};
+  ms.forEach(m => (years[m.slice(0, 4)] = years[m.slice(0, 4)] || []).push(m));
+  const ys = Object.keys(years).sort();
+  return `<div class="mrows">${ys.map((y, yi) => `<div class="myr">
+    <span class="ylab">${y}년</span>
+    ${yi === 0 ? `<button class="mtab" data-act="${act}" data-m="${prevMonth(ms[0])}" title="이전 달 추가">◀</button>` : ""}
+    ${years[y].map(m => {
+      const removable = !base.has(m);
+      const armed = S.armMonth === act + m;
+      return `<span class="mtw"><button class="mtab ${m === sel ? "on" : ""} ${removable ? "rm" : ""}" data-act="${act}" data-m="${m}">${+m.slice(5)}월${m === curMonth ? '<span class="dot"></span>' : ""}</button>${removable && !readOnly ? `<button class="mdel ${armed ? "armed" : ""}" data-act="delMonth" data-kind="${act}" data-m="${m}" title="이 달 탭과 기록 삭제">${armed ? "삭제?" : "×"}</button>` : ""}</span>`;
+    }).join("")}
+    ${yi === ys.length - 1 ? `<button class="mtab" data-act="${act}" data-m="${nextMonth(ms[ms.length - 1])}" title="다음 달 추가">▶</button>` : ""}
+  </div>`).join("")}</div>`;
+}
+async function deleteMonth(kind, m) {
+  if (!canWrite()) return;
+  forgetMonth(kind, m);
+  let n = 0;
+  try {
+    if (kind === "sgMonth") {
+      if (S.siegeMonth === m) { S.siegeMonth = curMonth; }
+      const snap = await db.collection("siege").where("date", ">=", m + "-01").where("date", "<=", monthLast(m)).get();
+      for (const d of snap.docs) { await delDoc("siege/" + d.id); n++; }
+      siegeKey = ""; ensureSiegeSub();
+    } else {
+      if (S.descMonth === m) { S.descMonth = curMonth; }
+      for (const s of periodsForMonth(m)) { if (S.descent[s]) { await delDoc("descent/" + s); n++; } }
+    }
+    toast(`${monthLabel(m)} 탭을 삭제했어요${n ? ` (기록 ${n}건 삭제)` : ""}`);
+  } catch (e) { console.error(e); toast(errMsg(e)); }
+  renderAll();
+}
+
+/* ================= 공성전 ================= */
+const sv = (date, mid) => { const e = S.siege[date] && S.siege[date].m && S.siege[date].m[mid]; return e && e.v != null ? e : null; };
+function sortBtn(scope, k, label) {
+  const s = S.sort[scope]; const on = s && s.k === k;
+  const icon = on ? (s.dir === "desc" ? "▼" : "▲") : "⇅";
+  const tip = on ? (s.dir === "desc" ? "높은 순 · 누르면 낮은 순" : "낮은 순 · 누르면 정렬 해제") : "누르면 높은 순 정렬";
+  return `<button class="sortbtn ${on ? "on" : ""}" data-act="sort" data-scope="${scope}" data-k="${k}" title="${tip}">${label}<span class="si">${icon}</span></button>`;
+}
+function applySort(rows, scope, getVal) {
+  const s = S.sort[scope]; if (!s) return rows;
+  return [...rows].sort((a, b) => {
+    const x = getVal(a, s.k), y = getVal(b, s.k);
+    if (x == null && y == null) return a.i - b.i;
+    if (x == null) return 1; if (y == null) return -1;
+    return (s.dir === "desc" ? y - x : x - y) || a.i - b.i;
+  });
+}
+function setEmpty(scope, key, isEmpty) {
+  if (!key) { S.empty[scope] = null; return; }
+  const mem = viewMembers();
+  const order = [...mem.filter(m => isEmpty(m.id)), ...mem.filter(m => !isEmpty(m.id))].map(m => m.id);
+  S.empty[scope] = { key, order, n: mem.filter(m => isEmpty(m.id)).length };
+  S.sort[scope] = null;
+}
+function applyEmpty(rows, scope) {
+  const e = S.empty[scope]; if (!e) return null;
+  const pos = new Map(e.order.map((id, i) => [id, i]));
+  return [...rows].sort((a, b) => (pos.get(a.m.id) ?? 1e9) - (pos.get(b.m.id) ?? 1e9) || a.i - b.i);
+}
+function emptyInfo(scope, isEmpty) {
+  const e = S.empty[scope]; if (!e) return "";
+  const left = memberList().filter(m => isEmpty(m.id)).length;
+  return `<span class="emptynote">빈 칸 <b class="num">${left}</b>명 남음 <button class="btn sm" data-act="emptyRefresh" data-scope="${scope}" title="지금 기준으로 빈 칸을 다시 위로 모아요">↻ 다시 정렬</button></span>`;
+}
+const sgEmptyFn = key => key && key.startsWith("week:") ? (mid => [0,1,2,3,4,5,6].some(i => !sv(addDays(key.slice(5), i), mid))) : (mid => !sv(key, mid));
+const dcEmptyFn = key => mid => dTotal(dEntry(key, mid)) == null;
+const gwEmptyFn = key => { const [sid, date] = (key || "").split("|"); return mid => { const s = S.gw[sid]; return !s || !gwEntry(s, date, mid); }; };
+function sortNote(scope, labels) {
+  const s = S.sort[scope]; if (!s) return "";
+  return `<span class="sortnote">정렬: <b>${labels[s.k] || ""}</b> ${s.dir === "desc" ? "높은 순" : "낮은 순"} <button class="btn sm" data-act="sortReset" data-scope="${scope}">원래 순서</button></span>`;
+}
+function siegeWeekSel(month) {
+  const weeks = siegeWeeks(month);
+  const sel = S.siegeWeek[month];
+  if (sel && weeks.includes(sel)) return sel;
+  const tw = mondayOf(todayStr());
+  return weeks.includes(tw) && tw !== weeks[0] ? tw : weeks[1];
+}
+function renderSiege() {
+  const mem = viewMembers();
+  if (!mem.length) return needMembers();
+  const month = S.siegeMonth, weeks = siegeWeeks(month), today = todayStr();
+  const inMonth = d => d.slice(0, 7) === month;
+  const personal = S.siegeMember && mem.find(m => m.id === S.siegeMember);
+  const wsel = siegeWeekSel(month);
+  const weekLabel = (w, wi) => wi === 0 ? "전월 마지막 주" : `${wi}주차`;
+  const head = `<div class="bar">${monthTabs(month, "sgMonth", [])}</div>
+  ${personal ? "" : `<div class="bar"><div class="wtabs">${weeks.map((w, wi) => `<button class="wtab ${w === wsel ? "on" : ""} ${wi === 0 ? "prevw" : ""}" data-act="sgWeek" data-w="${w}"><b>${weekLabel(w, wi)}</b><span>${md(w)}~${md(addDays(w, 6))}</span>${w === mondayOf(today) ? '<i class="dot"></i>' : ""}</button>`).join("")}</div></div>`}
+  <div class="bar">
+    <select data-k="sgview">
+      <option value="">전체 보기 (주차별)</option>
+      ${mem.map(m => `<option value="${m.id}" ${S.siegeMember === m.id ? "selected" : ""}>${esc(m.name)} — 개인 달력</option>`).join("")}
+    </select>
+    <div class="legend">
+      <span><i class="sw-chip" style="background:var(--sweep)"></i>소탕 (지난주 같은 요일 × 90%)</span>
+      <span><i class="sw-chip" style="background:#2a2f40"></i>다른 달 날짜</span>
+    </div>
+    ${personal ? "" : `<select data-k="empty|sg" class="emptysel ${S.empty.sg ? "on" : ""}">
+      <option value="">✎ 빈 칸 위로: 끄기</option>
+      ${[0,1,2,3,4,5,6].map(i => { const d = addDays(wsel, i); return `<option value="${d}" ${S.empty.sg && S.empty.sg.key === d ? "selected" : ""}>✎ 빈 칸 위로: ${mdw(d)}${d === today ? " 오늘" : ""}</option>`; }).join("")}
+      <option value="week:${wsel}" ${S.empty.sg && S.empty.sg.key === "week:" + wsel ? "selected" : ""}>✎ 빈 칸 위로: 이번 주 아무 칸</option>
+    </select>${S.empty.sg ? emptyInfo("sg", sgEmptyFn(S.empty.sg.key)) : ""}`}
+    ${personal ? "" : sortNote("sg", { d0: "월", d1: "화", d2: "수", d3: "목", d4: "금", d5: "토", d6: "일", sum: "주 합계" })}
+    <div class="grow"></div>
+    <span class="hint">점수 입력 후 Enter · <b>1234만</b>, <b>1.2억</b>도 돼요 · 칸에 마우스를 올리면 <b>↻</b> 소탕</span>
+  </div>`;
+  if (!S.ready.siege) return head + `<div class="empty">불러오는 중…</div>`;
+  const cell = (date, mid) => {
+    const e = sv(date, mid), prev = sv(addDays(date, -7), mid);
+    const cls = ["c", inMonth(date) ? "" : "out", date === today ? "today" : "", e && e.s ? "sw" : ""].join(" ");
+    const tip = prev ? `지난주 ${mdw(addDays(date, -7))}: ${fmtNum(prev.v)}` : "지난주 기록 없음";
+    return `<td class="${cls}" title="${esc(tip)}"><input data-k="sg|${date}|${mid}" data-col="${date}" value="${e ? fmtNum(e.v) : ""}" inputmode="numeric" autocomplete="off" ${RO()}>${prev && !readOnly ? `<button class="mini" data-act="sgSweep" data-date="${date}" data-mid="${mid}" tabindex="-1" title="소탕: ${fmtNum(Math.floor(prev.v * 0.9))}">↻</button>` : ""}</td>`;
+  };
+  const weekSumN = (mon, mid) => { let t = 0, n = 0; for (let i = 0; i < 7; i++) { const e = sv(addDays(mon, i), mid); if (e) { t += e.v; n++; } } return n ? t : null; };
+
+  if (personal) {
+    const m = personal;
+    const sums = Array(7).fill(0), cnt = Array(7).fill(0);
+    weeks.forEach(w => { for (let i = 0; i < 7; i++) { const d = addDays(w, i); const e = sv(d, m.id); if (e && inMonth(d)) { sums[i] += e.v; cnt[i]++; } } });
+    return head + `<div class="wrap" data-scroll="sg1"><table class="g">
+      <thead><tr><th class="nm">${esc(m.name)}</th>${["월","화","수","목","금","토","일"].map(d => `<th class="dayhd">${d}</th>`).join("")}<th>주 합계</th></tr></thead>
+      <tbody>${weeks.map((w, wi) => `<tr class="${wi === 0 ? "prev-block" : ""}">
+        <td class="nm" style="font-size:12px;color:${wi === 0 ? "var(--mut)" : "var(--gold2)"}">${weekLabel(w, wi)}<br><span style="color:var(--mut);font-weight:400">${md(w)}~${md(addDays(w, 6))}</span></td>
+        ${[0,1,2,3,4,5,6].map(i => cell(addDays(w, i), m.id)).join("")}
+        <td class="sum num">${fmtNum(weekSumN(w, m.id))}</td></tr>`).join("")}
+        <tr class="avg"><td class="nm">이번 달 요일 평균</td>${sums.map((s, i) => `<td class="num">${cnt[i] ? fmtNum(s / cnt[i]) : "–"}</td>`).join("")}<td></td></tr>
+      </tbody></table></div>`;
+  }
+
+  const w = wsel;
+  const days = [0,1,2,3,4,5,6].map(i => addDays(w, i));
+  const baseRows = mem.map((m, i) => ({ m, i }));
+  const rows = applyEmpty(baseRows, "sg") || applySort(baseRows, "sg", (r, k) => k === "sum" ? weekSumN(w, r.m.id) : (sv(days[+k.slice(1)], r.m.id) || {}).v ?? null);
+  const dayTot = days.map(d => { let t = 0, n = 0; mem.forEach(m => { const e = sv(d, m.id); if (e) { t += e.v; n++; } }); return n ? t : null; });
+  return head + `<div class="wrap" data-scroll="sg"><table class="g">
+    <thead><tr><th class="nm">길드원</th>${days.map((d, i) => `<th class="dayhd ${inMonth(d) ? "" : "outh"} ${d === today ? "todayh" : ""}">
+      <div class="dhd">${sortBtn("sg", "d" + i, `${DOW[dow(d)]} <small>${md(d)}</small>`)}${d === today ? '<span class="tdy">오늘</span>' : ""}</div>
+      ${readOnly ? "" : `<button class="sweepday" data-act="sgSweepDay" data-date="${d}" title="이 날 빈 칸을 지난주 기록의 90%로 모두 소탕">↻ 전원 소탕</button>`}
+    </th>`).join("")}<th class="sumh">${sortBtn("sg", "sum", "주 합계")}</th></tr></thead>
+    <tbody>${rows.map(({ m, i }) => `<tr><td class="nm" title="${esc(m.name)}"><span class="idx">${i + 1}</span>${esc(m.name)}</td>${days.map(d => cell(d, m.id)).join("")}<td class="sum num">${fmtNum(weekSumN(w, m.id))}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td class="nm">길드 합계</td>${dayTot.map(t => `<td class="num" style="text-align:right;padding:0 10px">${fmtNum(t)}</td>`).join("")}<td class="num" style="text-align:right;padding:0 10px">${fmtNum(dayTot.reduce((a, b) => a + (b || 0), 0) || null)}</td></tr></tfoot>
+  </table></div>`;
+}
+function siegeSweep(date, mid) {
+  const prev = sv(addDays(date, -7), mid);
+  if (!prev) { toast("지난주 같은 요일 기록이 없어요"); return; }
+  patchDoc("siege/" + date, { m: { [mid]: { v: Math.floor(prev.v * 0.9), s: true } } }, { date });
+}
+function siegeSweepDay(date) {
+  const patch = {}; let n = 0;
+  memberList().forEach(m => { if (!sv(date, m.id)) { const p = sv(addDays(date, -7), m.id); if (p) { patch[m.id] = { v: Math.floor(p.v * 0.9), s: true }; n++; } } });
+  if (!n) { toast("소탕할 빈 칸이 없어요 (지난주 기록이 있는 빈 칸만 채워요)"); return; }
+  patchDoc("siege/" + date, { m: patch }, { date });
+  toast(`${mdw(date)} ${n}명 소탕 처리`);
+}
+
+/* ================= 길드전 ================= */
+function seasonList() { return Object.entries(S.gw).map(([id, v]) => ({ id, ...v })).filter(s => s.start).sort((a, b) => a.start < b.start ? -1 : 1); }
+function gwDates(s) {
+  const out = []; let d = s.start, g = 0; const n = Math.max(1, Math.min(60, s.games || 18));
+  while (out.length < n && g++ < 500) { const w = dow(d); if (w === 1 || w === 3 || w === 6) out.push(d); d = addDays(d, 1); }
+  return out;
+}
+function currentSeason() {
+  const ss = seasonList(); if (!ss.length) return null;
+  if (S.gwSeason && ss.find(s => s.id === S.gwSeason)) return ss.find(s => s.id === S.gwSeason);
+  const t = todayStr();
+  const hit = ss.find(s => { const d = gwDates(s); return t >= s.start && t <= d[d.length - 1]; });
+  return hit || ss[ss.length - 1];
+}
+const gwEntry = (s, date, mid) => { const r = s.r && s.r[date]; const e = r && r[mid]; return Array.isArray(e) ? e : null; };
+const joinDate = mid => { const m = S.members[mid]; return m && /^\d{4}-\d\d-\d\d$/.test(m.j || "") ? m.j : null; };
+// 길드전은 경기 이틀 전까지 가입해야 참여 가능 (예: 23일 경기 → 21일까지 가입). 22·23일 가입자는 23일 경기가 '가입 전'
+const preJoin = (mid, d) => { const j = joinDate(mid); return !!j && j > addDays(d, -2); };
+const gwChecks = (s, mid) => { const k = s.k && s.k[mid]; return [0, 1, 2].map(i => Array.isArray(k) && !!k[i]); };
+const gwExcuse = (s, d, mid) => { const x = s.x && s.x[d] && s.x[d][mid]; return typeof x === "string" && x ? x : null; };
+function gwStats(s, dates, mid) {
+  let W = 0, L = 0, att = 0, miss = 0, n = 0, ex = 0;
+  const j = joinDate(mid);
+  dates.forEach(d => {
+    const r = s.r && s.r[d]; const played = r && Object.values(r).some(v => Array.isArray(v));
+    if (!played) return;
+    const e = gwEntry(s, d, mid);
+    if (!e && preJoin(mid, d)) return; // 가입 전 경기는 집계에서 제외
+    if (gwExcuse(s, d, mid)) { // 사유 있는 경기: 승패는 반영, 미참은 세지 않음
+      ex++;
+      if (e) { W += e[0]; L += e[1]; att += e[0] + e[1]; }
+      return;
+    }
+    n++;
+    if (e) { W += e[0]; L += e[1]; att += e[0] + e[1]; miss += 5 - e[0] - e[1]; } else miss += 5;
+  });
+  return { W, L, att, miss, n, ex, wr: pct(W, W + L), mr: pct(miss, n * 5) };
+}
+function renderGW() {
+  const mem = viewMembers();
+  if (!mem.length) return needMembers();
+  if (!S.ready.gw) return `<div class="empty">불러오는 중…</div>`;
+  const ss = seasonList();
+  if (!ss.length) return `<div class="empty"><h3>길드전 시즌이 없어요</h3><p>시즌을 만들면 시작일부터 월·수·토 경기 날짜가 자동으로 잡혀요.</p>${readOnly ? "" : '<button class="btn gold" data-act="newSeason">+ 새 시즌 만들기</button>'}</div>`;
+  const s = currentSeason(), dates = gwDates(s), today = todayStr();
+  const playedSet = new Set(dates.filter(d => { const r = s.r && s.r[d]; return r && Object.values(r).some(v => Array.isArray(v)); }));
+  const nextGame = dates.find(d => d >= today);
+  let rows = mem.map((m, i) => ({ m, i, st: gwStats(s, dates, m.id) }));
+  S.empty.gw = null;
+  // 경기별 정렬 값 = 그날 공격 횟수 (승+패). 기록 없으면 0회, 가입 전·아직 안 한 경기는 맨 아래
+  rows = applySort(rows, "gw", (r, k) => {
+    if (!k.startsWith("g:")) return r.st[k];
+    const d = k.slice(2), e = gwEntry(s, d, r.m.id);
+    if (e) return e[0] + e[1];
+    if (preJoin(r.m.id, d)) return null;
+    return playedSet.has(d) ? 0 : null;
+  });
+  const tabs = `<div class="mtabs">${ss.map(x => { const d = gwDates(x); return `<button class="mtab ${x.id === s.id ? "on" : ""}" data-act="gwSeason" data-id="${x.id}">${esc(x.name || "시즌")} <span style="opacity:.7;font-size:11px">${md(x.start)}~${md(d[d.length - 1])}</span></button>`; }).join("")}
+    ${readOnly ? "" : '<button class="mtab" data-act="newSeason">+ 새 시즌</button>'}</div>`;
+  const guildW = dates.map(d => { let w = 0, l = 0, a = 0; mem.forEach(m => { const e = gwEntry(s, d, m.id); if (e) { w += e[0]; l += e[1]; a++; } }); return { w, l, a }; });
+  const totals = rows.reduce((t, r) => ({ W: t.W + r.st.W, L: t.L + r.st.L, miss: t.miss + r.st.miss, ex: t.ex + r.st.ex }), { W: 0, L: 0, miss: 0, ex: 0 });
+  return `<div class="bar">${tabs}</div>
+  <div class="bar">
+    <div class="seasoninfo">
+      <span><b>${esc(s.name || "시즌")}</b> · ${mdw(s.start)} ~ ${mdw(dates[dates.length - 1])}</span>
+      <span>진행 <b class="num">${playedSet.size}/${dates.length}</b></span>
+      <span>${nextGame ? (nextGame === today ? '<b style="color:var(--gold2)">오늘 길드전 날!</b>' : `다음 경기 <b>${mdw(nextGame)}</b>`) : "시즌 종료"}</span>
+      <span>길드 전체 승률 <b class="num">${pct(totals.W, totals.W + totals.L) ?? "–"}${pct(totals.W, totals.W + totals.L) != null ? "%" : ""}</b></span>
+    </div>
+    ${sortNote("gw", Object.assign({ wr: "승률", miss: "미참", mr: "미참률" }, ...dates.map((d, i) => ({ ["g:" + d]: `#${i + 1} ${mdw(d)} 참여 횟수` }))))}
+    <div class="grow"></div>
+    <span class="hint"><i class="lowchip"></i>2회 이하 공격(미참 포함) · 칸을 눌러 승/패 입력 · 5회 미만이면 남은 횟수는 <b style="color:var(--warn)">미참</b> · 기록이 시작된 경기에서 빈 칸은 5회 미참</span>
+    ${readOnly ? "" : '<button class="btn sm" data-act="editSeason">⚙ 시즌 설정</button>'}
+  </div>
+  <div class="wrap" data-scroll="gw"><table class="g">
+    <thead><tr><th class="nm">길드원</th><th class="ckh" title="운영진이 직접 체크하는 칸 (시즌별)">체크</th>
+      <th class="st">승</th><th class="st">패</th><th class="st">${sortBtn("gw", "wr", "승률")}</th><th class="st">참여</th><th class="st">${sortBtn("gw", "miss", "미참")}</th><th class="st" title="사유가 등록된 경기 수 (미참에서 제외)">사유</th><th class="st sep">${sortBtn("gw", "mr", "미참률")}</th>
+      ${dates.map((d, i) => `<th class="gh ${d === today ? "today" : ""}">${sortBtn("gw", "g:" + d, `#${i + 1}`)}<br>${mdw(d)}</th>`).join("")}
+    </tr></thead>
+    <tbody>${rows.map(({ m, i, st }) => `<tr>
+      <td class="nm" title="${esc(m.name)}"><span class="idx">${i + 1}</span>${esc(m.name)}</td>
+      <td class="ckc">${[0, 1, 2].map(ci => { const on = gwChecks(s, m.id)[ci]; return `<button class="ck ${on ? "on" : ""}" data-act="gwCheck" data-mid="${m.id}" data-i="${ci}" title="체크 ${ci + 1}" ${RO()}>${on ? "✓" : ""}</button>`; }).join("")}</td>
+      <td class="st" style="color:var(--win)">${st.W}</td><td class="st" style="color:var(--loss)">${st.L}</td>
+      <td class="st wr">${st.wr == null ? "–" : st.wr + "%"}<span class="bar-mini"><i style="width:${st.wr || 0}%"></i></span></td>
+      <td class="st">${st.att}</td><td class="st" style="color:${st.miss ? "var(--warn)" : "inherit"}">${st.miss}</td><td class="st" style="color:${st.ex ? "#c08cff" : "var(--mut2)"}">${st.ex || "–"}</td>
+      <td class="st sep" style="color:${st.mr ? "var(--warn)" : "inherit"}">${st.mr == null ? "–" : st.mr + "%"}</td>
+      ${dates.map(d => {
+        const e = gwEntry(s, d, m.id), played = playedSet.has(d), fut = d > today && !played;
+        const ex = gwExcuse(s, d, m.id);
+        let inner;
+        if (e) { const miss = 5 - e[0] - e[1]; inner = `<span class="w">${e[0]}</span>-<span class="l">${e[1]}</span>${miss ? (ex ? '<i class="exs">사유</i>' : `<i class="ms">미참${miss}</i>`) : ""}`; }
+        else if (preJoin(m.id, d)) inner = '<span class="pre">가입 전</span>';
+        else if (ex) inner = '<span class="exl">사유</span>';
+        else inner = played ? '<span class="ab">미참</span>' : `<span class="fut">${fut ? "" : "·"}</span>`;
+        // 진행한 경기에서 2회 이하 공격(미참 포함)이면 빨간 배경 (사유·가입 전 제외)
+        const low = played && !ex && !preJoin(m.id, d) && (e ? e[0] + e[1] : 0) <= 2;
+        return `<td class="${d === today ? "today-col" : ""} ${fut ? "fut-col" : ""} ${ex ? "exc" : ""} ${low ? "low" : ""}" ${ex ? `title="사유: ${esc(ex)}"` : ""}><button class="gwcell" data-act="gwCell" data-date="${d}" data-mid="${m.id}" ${RO()}>${inner}</button></td>`;
+      }).join("")}
+    </tr>`).join("")}</tbody>
+    <tfoot><tr><td class="nm">길드 합계</td><td class="ckc"></td><td class="st" style="color:var(--win)">${totals.W}</td><td class="st" style="color:var(--loss)">${totals.L}</td><td class="st">${pct(totals.W, totals.W + totals.L) ?? "–"}${pct(totals.W, totals.W + totals.L) != null ? "%" : ""}</td><td class="st"></td><td class="st">${totals.miss}</td><td class="st" style="color:#c08cff">${totals.ex || ""}</td><td class="st sep"></td>
+      ${guildW.map(g => `<td class="num">${g.a ? `<span style="color:var(--win)">${g.w}</span>-<span style="color:var(--loss)">${g.l}</span> · ${g.a}명` : ""}</td>`).join("")}</tr></tfoot>
+  </table></div>`;
+}
+function gwSet(sid, date, mid, val) { patchDoc("gw/" + sid, { r: { [date]: { [mid]: val } } }); }
+
+/* ================= 강림 ================= */
+function anchor() { const a = S.cfg.descentAnchor || DEFAULT_ANCHOR; return mondayOf(a); }
+function periodsForMonth(month) {
+  const first = month + "-01", last = monthLast(month), a = anchor();
+  let s = addDays(a, 14 * Math.floor(daysDiff(a, addDays(first, -13)) / 14));
+  const out = []; let g = 0;
+  while (g++ < 10) { const end = addDays(s, 13); if (end > last) break; if (end >= first) out.push(s); s = addDays(s, 14); }
+  return out;
+}
+const dEntry = (start, mid) => { const d = S.descent[start]; const e = d && d.m && d.m[mid]; return isObj(e) ? e : null; };
+function top3(a) { return (a || []).map(x => x.v).sort((x, y) => y - x).slice(0, 3); }
+function dTotal(e) { if (!e) return null; if (e.t != null) return e.t; const a = e.a || []; if (!a.length) return null; return top3(a).reduce((s, v) => s + v, 0); }
+function sweepCount(e) { return e && e.a ? e.a.filter(x => x.s).length : 0; }
+function nextSweep(start, mid) {
+  const prev = dTotal(dEntry(addDays(start, -14), mid)); if (!prev) return null;
+  const n = sweepCount(dEntry(start, mid));
+  return Math.floor(prev / 3 * Math.pow(0.95, n + 1));
+}
+function descRoundSel(month) {
+  const ps = periodsForMonth(month);
+  const prevP = addDays(ps.length ? ps[0] : anchor(), -14);
+  const list = [prevP, ...ps];
+  const sel = S.descRound[month];
+  if (sel && list.includes(sel)) return { list, sel };
+  const t = todayStr();
+  const cur = ps.find(s => t >= s && t <= addDays(s, 13));
+  if (cur) return { list, sel: cur };
+  const past = ps.filter(s => addDays(s, 13) < t);
+  return { list, sel: past.length ? past[past.length - 1] : (ps[0] || prevP) };
+}
+function renderDescent() {
+  const mem = viewMembers();
+  if (!mem.length) return needMembers();
+  if (!S.ready.descent) return `<div class="empty">불러오는 중…</div>`;
+  const month = S.descMonth, today = todayStr();
+  const { list, sel } = descRoundSel(month);
+  const curStart = addDays(anchor(), 14 * Math.floor(daysDiff(anchor(), today) / 14));
+  const curEnd = addDays(curStart, 13);
+  const banner = !S.cfg.descentAnchor ? `<div class="banner">⚠ 강림 2주 주기의 기준 월요일이 아직 설정되지 않아 임시로 <b>${mdw(DEFAULT_ANCHOR)}</b> 시작으로 계산하고 있어요. 실제 주기와 맞는지 확인해 주세요.${readOnly ? "" : '<button class="btn sm gold" data-act="descCfg">주기 설정</button>'}</div>` : "";
+  const prevS = addDays(sel, -14);
+  const rowsAll = mem.map((m, i) => {
+    const e = dEntry(sel, m.id), t = dTotal(e), pv = dTotal(dEntry(prevS, m.id));
+    const delta = t != null && pv ? Math.round((t / pv - 1) * 1000) / 10 : null;
+    return { m, i, e, t, pv, delta };
+  });
+  const rows = applyEmpty(rowsAll, "dc") || applySort(rowsAll, "dc", (r, k) => k === "t" ? r.t : k === "pv" ? r.pv : r.delta);
+  const sumT = rowsAll.reduce((a, r) => a + (r.t || 0), 0), sumP = rowsAll.reduce((a, r) => a + (r.pv || 0), 0);
+  const nT = rowsAll.filter(r => r.t != null).length;
+  return `${banner}<div class="bar">${monthTabs(month, "dcMonth", Object.keys(S.descent).filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).map(k => addDays(k, 13).slice(0, 7)))}</div>
+  <div class="bar"><div class="wtabs">${list.map((s, i) => `<button class="wtab ${s === sel ? "on" : ""} ${i === 0 ? "prevw" : ""}" data-act="dcRound" data-s="${s}"><b>${i === 0 ? "전월 회차" : `${i}회차`}</b><span>${md(s)}~${md(addDays(s, 13))}</span>${s === curStart ? '<i class="dot"></i>' : ""}</button>`).join("")}</div></div>
+  <div class="bar">
+    <div class="seasoninfo"><span>현재 시즌 <b>${mdw(curStart)} ~ ${mdw(curEnd)}</b></span><span>${curEnd === today ? '<b style="color:var(--gold2)">오늘 강림 기록하는 날!</b>' : `기록일 <b>${mdw(curEnd)}</b> (D-${daysDiff(today, curEnd)})`}</span></div>
+    ${readOnly ? "" : `<button class="btn sm emptybtn ${S.empty.dc ? "on" : ""}" data-act="dcEmpty">✎ 빈 칸 위로${S.empty.dc ? " 켜짐" : ""}</button>`}${S.empty.dc ? emptyInfo("dc", dcEmptyFn(S.empty.dc.key)) : ""}
+    ${sortNote("dc", { t: "이번 회차 점수", pv: "이전 회차 점수", d: "증감" })}
+    <div class="grow"></div>
+    <span class="hint">점수 칸을 눌러 기록 · <b>상위 3회 합산</b> · 소탕 1회 = 이전 회차 점수 ÷ 3 × 0.95ⁿ</span>
+    ${readOnly ? "" : '<button class="btn sm" data-act="descCfg">⚙ 주기 설정</button>'}
+  </div>
+  <div class="wrap" data-scroll="dc"><table class="g dc">
+    <thead><tr><th class="nm">길드원</th>
+      <th class="ph prevp">${sortBtn("dc", "pv", "이전 회차")}<br><span style="font-size:11px">${md(prevS)} ~ ${md(addDays(prevS, 13))}</span></th>
+      <th class="ph ${sel === curStart ? "cur" : ""}">${sortBtn("dc", "t", "이번 회차 점수")}<br><span style="font-size:11px">${md(sel)} ~ ${mdw(addDays(sel, 13))}</span></th>
+      <th class="ph" style="min-width:90px">${sortBtn("dc", "d", "증감")}</th>
+      <th class="ph" style="min-width:120px">기록 방식</th></tr></thead>
+    <tbody>${rows.map(({ m, i, e, t, pv, delta }) => `<tr><td class="nm" title="${esc(m.name)}"><span class="idx">${i + 1}</span>${esc(m.name)}</td>
+      <td class="prevp"><button class="dccell" data-act="dcCell" data-start="${prevS}" data-mid="${m.id}" ${RO()}>${pv != null ? `<span class="tot">${fmtNum(pv)}</span>` : '<span class="none">—</span>'}</button></td>
+      <td class="${sel === curStart ? "curp" : ""}"><button class="dccell" data-act="dcCell" data-start="${sel}" data-mid="${m.id}" ${RO()}>${t != null ? `<span class="tot">${fmtNum(t)}</span>` : '<span class="none">— 입력</span>'}</button></td>
+      <td class="num" style="padding:0 10px">${delta == null ? '<span style="color:var(--mut2)">–</span>' : `<span style="color:${delta >= 0 ? "var(--win)" : "var(--loss)"}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}%</span>`}</td>
+      <td style="font-size:12px;color:var(--mut);padding:0 10px">${!e ? "" : e.t != null ? "총점 직접입력" : [sweepCount(e) ? `<span class="tag-sw">소탕 ${sweepCount(e)}회</span>` : "", (e.a || []).filter(x => !x.s).length ? `직접 ${(e.a || []).filter(x => !x.s).length}회` : ""].filter(Boolean).join(" · ")}</td>
+    </tr>`).join("")}</tbody>
+    <tfoot><tr><td class="nm">길드 합계</td><td class="num" style="text-align:right;padding:0 10px">${fmtNum(sumP || null)}</td><td class="num" style="text-align:right;padding:0 10px">${fmtNum(sumT || null)} <span style="color:var(--mut2)">(${nT}명)</span></td><td></td><td></td></tr></tfoot>
+  </table></div>`;
+}
+function dcWrite(start, mid, entry) { patchDoc("descent/" + start, { m: { [mid]: entry } }, { start }); }
+
+/* ================= 길드전 덱 ================= */
+const emptyDecks = () => Array.from({ length: 5 }, () => ({ h: ["", "", ""], r: ["", "", ""], p: "", s: "", m: "", c: [] }));
+function getDecks(mid) {
+  const d = S.decks[mid] && S.decks[mid].d; const base = emptyDecks();
+  if (Array.isArray(d)) d.slice(0, 5).forEach((x, i) => { base[i] = { h: [0, 1, 2].map(j => (x && x.h && x.h[j]) || ""), r: [0, 1, 2].map(j => (x && Array.isArray(x.r) && x.r[j]) || ""), p: (x && x.p) || "", s: (x && x.s != null ? String(x.s) : ""), m: (x && x.m) || "", c: (x && Array.isArray(x.c) ? [...new Set(x.c.filter(c => typeof c === "string" && /^(외성[1-5]?|내성[1-3]?|본성)$/.test(c)).map(c => c === "외성" ? "외성1" : c === "내성" ? "내성1" : c))] : []) }; });
+  return base;
+}
+// 덱 배치 칸: 외성 1~5, 내성 1~3, 본성 1개
+const CASTLES = [["외성", "#7ea9ff", 5], ["내성", "#4fd1a5", 3], ["본성", "#e3b75b", 1]];
+const SLOTS = CASTLES.flatMap(([n, c, k]) => k === 1 ? [{ id: n, g: n, num: "", c }] : Array.from({ length: k }, (_, i) => ({ id: n + (i + 1), g: n, num: String(i + 1), c })));
+const SLOT_IDS = SLOTS.map(s => s.id);
+const LEGACY = ["외성", "내성"]; // 번호 나누기 전 기록 (번호를 골라야 함)
+const slotOf = id => SLOTS.find(s => s.id === id);
+const MIJ = { id: "미지정", g: "미지정", num: "", c: "#ea6c6e" };
+function renderDecks(partsOnly) {
+  const mem = viewMembers();
+  if (!mem.length) return partsOnly ? null : needMembers();
+  if (!S.ready.decks) return partsOnly ? null : `<div class="empty">불러오는 중…</div>`;
+  const q = S.deckQ.trim().toLowerCase();
+  const sel = SLOT_IDS.concat("미지정").filter(id => (S.deckSel || []).includes(id));
+  const heroes = new Set(), pets = new Set(); let filled = 0;
+  const hasContent = d => d.h.some(Boolean) || d.p || d.r.some(Boolean) || d.s || d.m;
+  const isMij = d => !d.c.some(c => SLOT_IDS.includes(c)) && hasContent(d);
+  const count = {}; SLOT_IDS.concat("미지정").forEach(id => count[id] = 0);
+  const all = mem.map(m => { const ds = getDecks(m.id); ds.forEach(d => { d.h.forEach(h => h && heroes.add(h)); if (d.p) pets.add(d.p); if (d.h.some(Boolean) || d.p) filled++; d.c.forEach(c => { if (count[c] != null) count[c]++; }); if (isMij(d)) count["미지정"]++; }); return ds; });
+  $("#heroList").innerHTML = [...heroes].sort().map(h => `<option value="${esc(h)}">`).join("");
+  $("#petList").innerHTML = [...pets].sort().map(h => `<option value="${esc(h)}">`).join("");
+  const hit = v => q && v && v.toLowerCase().includes(q);
+  const chip = (m, di, d, s, label) => `<button class="cbox ${d.c.includes(s.id) ? "on" : ""}" style="--c:${s.c}" data-act="deckCastle" data-mid="${m.id}" data-di="${di}" data-c="${s.id}" title="${s.id}" ${RO()}>${label}</button>`;
+  const deckCard = (m, d, di) => {
+    return `<div class="deck">
+      <div class="dh"><b>덱 ${di + 1}</b><span>${d.h.filter(Boolean).length}/3${d.p ? " · 펫" : ""}</span></div>
+      <div class="cchk">${CASTLES.map(([g, col, k]) => `<span class="cg" style="--c:${col}"><i>${g === "본성" ? "" : g[0]}</i>${SLOTS.filter(s => s.g === g).map(s => chip(m, di, d, s, s.num || "본성")).join("")}</span>`).join("")}</div>
+      <div class="heroes">${d.h.map((h, hi) => `<div class="hrow"><input data-k="dk|${m.id}|${di}|h${hi}" value="${esc(h)}" placeholder="영웅 ${hi + 1}" list="heroList" class="${hit(h) ? "hit" : ""}" ${RO()}><input data-k="dk|${m.id}|${di}|r${hi}" value="${esc(d.r[hi])}" placeholder="반지" maxlength="8" title="반지 (예: 6분5공 = 6성 분노 + 5성 공격 세공)" class="ring ${hit(d.r[hi]) ? "hit" : ""}" ${RO()}></div>`).join("")}</div>
+      <div class="hrow"><input data-k="dk|${m.id}|${di}|p" value="${esc(d.p)}" placeholder="펫" list="petList" class="pet ${hit(d.p) ? "hit" : ""}" ${RO()}><input data-k="dk|${m.id}|${di}|s" value="${esc(d.s)}" placeholder="속공" maxlength="8" title="속공" class="spd" ${RO()}></div>
+      <textarea data-k="dk|${m.id}|${di}|m" placeholder="메모" rows="1" class="${hit(d.m) ? "hit" : ""}" ${RO()}>${esc(d.m)}</textarea>
+    </div>`;
+  };
+  // 영웅 3칸 필터: 적은 영웅이 모두 들어 있는 덱만 (이름이 정확히 같아야 함)
+  const heroTerms = S.deckHeroes.map(x => x.trim()).filter(Boolean);
+  const heroLabel = heroTerms.map(esc).join(" + ");
+  const textOk = (m, d) => (!q || m.name.toLowerCase().includes(q) || d.h.some(hit) || d.r.some(hit) || hit(d.p) || hit(d.m))
+    && heroTerms.every(t => d.h.some(h => h.trim() === t));
+  const card = (m, i, d, di) => `<div class="dcard"><div class="dcn"><span class="idx">${i + 1}</span>${esc(m.name)}</div>${deckCard(m, d, di)}</div>`;
+  let body, hint;
+  if (sel.length) {
+    // 고른 칸들을 나란히 놓고 비교
+    const cols = sel.map(id => {
+      const s = slotOf(id) || MIJ;
+      const items = []; const tally = {};
+      mem.forEach((m, i) => all[i].forEach((d, di) => {
+        const inSlot = id === "미지정" ? isMij(d) : d.c.includes(id);
+        if (inSlot && textOk(m, d)) { items.push(card(m, i, d, di)); d.h.forEach(h => { if (h) tally[h] = (tally[h] || 0) + 1; }); }
+      }));
+      const upd = (S.cfg.deckUpd && typeof S.cfg.deckUpd[s.g] === "string") ? S.cfg.deckUpd[s.g] : "";
+      const top = Object.entries(tally).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko")).slice(0, 8);
+      return `<div class="cmpcol" style="--c:${s.c}">
+        <div class="cmphd"><div class="cmpt"><b>${id}</b><span class="num">${items.length}덱</span><button class="linkbtn" data-act="deckFilter" data-c="${id}" title="이 칸 닫기">✕</button></div>
+          ${upd ? `<span class="hint">${s.g} 최신화 ${mdw(upd)}</span>` : ""}
+          ${top.length ? `<div class="tally2">${top.map(([h, n]) => `<span>${esc(h)} <b>${n}</b></span>`).join("")}</div>` : ""}
+        </div>
+        <div class="cmpbody">${items.join("") || '<div class="hint" style="padding:12px">덱 없음</div>'}</div>
+      </div>`;
+    });
+    hint = `<span class="hint">${sel.length > 1 ? `${sel.join(" · ")} 비교 중` : `${sel[0]} 보는 중`}${q ? ` · "${esc(S.deckQ.trim())}"` : ""}${heroTerms.length ? ` · 영웅 ${heroLabel}` : ""}</span>`;
+    body = `<div class="cmpgrid" style="grid-template-columns:repeat(${sel.length},minmax(240px,1fr))">${cols.join("")}</div>`;
+  } else if (q || heroTerms.length) {
+    const cards = []; const who = new Set();
+    mem.forEach((m, i) => all[i].forEach((d, di) => { if (textOk(m, d)) { who.add(m.id); cards.push(card(m, i, d, di)); } }));
+    const what = [q ? `"${esc(S.deckQ.trim())}"` : "", heroTerms.length ? `영웅 ${heroLabel}` : ""].filter(Boolean).join(" · ");
+    hint = `<span class="hint">${what} · <b class="num">${cards.length}</b>개 덱 · ${who.size}명</span>`;
+    body = cards.length ? `<div class="deckgrid">${cards.join("")}</div>` : `<div class="empty">${what}에 해당하는 덱이 없어요</div>`;
+  } else {
+    hint = "";
+    body = `<div class="wrap" data-scroll="dk"><table class="g decks">
+    <thead><tr><th class="nm">길드원</th>${[1,2,3,4,5].map(i => `<th>덱 ${i}</th>`).join("")}</tr></thead>
+    <tbody>${mem.map((m, i) => `<tr><td class="nm" title="${esc(m.name)}"><span class="idx">${i + 1}</span>${esc(m.name)}</td>${all[i].map((d, di) => `<td>${deckCard(m, d, di)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  const fbtn = s => `<button class="cfbtn ${sel.includes(s.id) ? "on" : ""}" style="--c:${s.c}" data-act="deckFilter" data-c="${s.id}" title="${s.id}">${s.num || s.id} <span class="num">${count[s.id]}</span></button>`;
+  const updInput = g => { const v = (S.cfg.deckUpd && typeof S.cfg.deckUpd[g] === "string") ? S.cfg.deckUpd[g] : ""; return `<label class="cfupd" title="${g} 최신화 날짜"><span>최신화</span><input type="date" data-k="dupd|${g}" value="${v}" ${RO()}></label>`; };
+  const filter = `<span class="cfilter">
+    <button class="cfbtn ${!sel.length ? "on" : ""}" data-act="deckFilter" data-c="">전체</button>
+    ${CASTLES.map(([g, col, k]) => `<span class="cfgrp2" style="--c:${col}"><span class="cfl">${g === "본성" ? "" : g}</span>${SLOTS.filter(s => s.g === g).map(fbtn).join("")}${updInput(g)}</span>`).join("")}
+    ${fbtn(MIJ)}
+  </span>`;
+  const info = `입력된 덱 <b class="num">${filled}/${mem.length * 5}</b> · 칸 여러 개를 눌러 나란히 비교`;
+  if (partsOnly) return { hint, info, body, filter };
+  return `<div class="bar">
+    <input data-k="deckq" id="deckQ" placeholder="🔍 영웅·반지·펫·메모 검색 (예: 루디)" value="${esc(S.deckQ)}" style="width:220px">
+    <span class="heroq" title="적은 영웅이 모두 들어 있는 덱만 보여줘요">${[0, 1, 2].map(i => `<input data-k="heroq|${i}" list="heroList" placeholder="영웅 ${i + 1}" value="${esc(S.deckHeroes[i])}">`).join("")}<button class="linkbtn" data-act="heroqClear" title="영웅 조합 지우기">✕</button></span>
+    <span id="deckFilter">${filter}</span>
+    <span id="deckHint">${hint}</span>
+    <div class="grow"></div>
+    <span class="hint" id="deckInfo">${info}</span>
+  </div>
+  <div id="deckBody">${body}</div>`;
+}
+
+
+/* ================= 로고 ================= */
+const validLogo = v => typeof v === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 240000;
+let crestKey = null;
+function renderCrest() {
+  const c = $("#crest"); const logo = validLogo(S.cfg.logo) ? S.cfg.logo : "";
+  if (crestKey === logo) return; crestKey = logo;
+  c.textContent = "";
+  if (logo) { const img = document.createElement("img"); img.alt = "로고"; img.src = logo; c.appendChild(img); } else c.textContent = "7";
+}
+async function makeLogo(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error("이미지 파일만 올릴 수 있어요");
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("이미지를 읽을 수 없어요")); i.src = url; });
+    const N = 160, cv = document.createElement("canvas"); cv.width = cv.height = N;
+    const ctx = cv.getContext("2d");
+    const sz = Math.min(img.naturalWidth, img.naturalHeight);
+    ctx.drawImage(img, (img.naturalWidth - sz) / 2, (img.naturalHeight - sz) / 2, sz, sz, 0, 0, N, N);
+    let out = cv.toDataURL("image/webp", 0.85);
+    if (!out.startsWith("data:image/webp")) out = cv.toDataURL("image/jpeg", 0.85);
+    if (!validLogo(out)) throw new Error("이미지가 너무 커요");
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+
+/* ================= 프로필 ================= */
+const POWER_GRADES = [[7000, "신화", "#b78bff"], [6000, "전설", "#f2c14e"], [3500, "희귀", "#ff6b7d"], [1500, "고급", "#4fd1a5"], [0, "일반", "#9aa0b8"]];
+const powerGrade = v => v == null ? null : POWER_GRADES.find(g => v >= g[0]);
+const TIERS = [["브론즈", "#c08457"], ["실버", "#c3ccd6"], ["골드", "#e3b75b"], ["플래티넘", "#5fd3c4"], ["다이아몬드", "#7ea9ff"], ["마스터", "#c08cff"], ["챌린저", "#ff7b7b"], ["레전드", "#ffa94d"], ["챔피언", "#ffe27a"]];
+// 티어 값: 0 = 브론즈3 ... 클수록 높음. 마스터만 6단계(마스터6~마스터1), 나머지는 3단계
+const TIER_LIST = TIERS.flatMap(([n, c]) => { const k = n === "마스터" ? 6 : 3; return Array.from({ length: k }, (_, i) => ({ n, c, sub: k - i, label: `${n} ${k - i}` })); });
+TIER_LIST.forEach((t, i) => t.v = i);
+const tierName = v => v == null || !TIER_LIST[v] ? "" : TIER_LIST[v].label;
+const tierColor = v => v == null || !TIER_LIST[v] ? "var(--mut2)" : TIER_LIST[v].c;
+// 예전 저장값(마스터 3단계 시절)은 마스터부터 3칸씩 밀어서 읽음
+const tierUp = v => Number.isInteger(v) && v >= 15 ? v + 3 : v;
+const LEAGUES = [["챔피언", "챔피언 리그"], ["엘리트", "엘리트 리그"], ["루키", "루키 리그"]];
+const leagueRank = l => ({ "챔피언": 3, "엘리트": 2, "루키": 1 })[l] || 0;
+const pfOf = mid => {
+  const p = S.profiles[mid]; if (!isObj(p)) return {};
+  if (p.tv === 2) return p;
+  return { ...p, arena: isObj(p.arena) ? { ...p.arena, t: tierUp(p.arena.t) } : p.arena, rt: tierUp(p.rt), ev: tierUp(p.ev) };
+};
+const validTier = v => Number.isInteger(v) && v >= 0 && v < TIER_LIST.length ? v : null;
+function tierSelect(k, v) {
+  v = validTier(v);
+  return `<select class="tiersel" data-k="${k}" style="color:${tierColor(v)}" ${RO()}>
+    <option value="">— 미입력</option>
+    ${[...TIERS].reverse().map(([n, c]) => `<optgroup label="${n}">${TIER_LIST.filter(t => t.n === n).reverse().map(t => `<option value="${t.v}" style="color:${c}" ${v === t.v ? "selected" : ""}>${t.label}</option>`).join("")}</optgroup>`).join("")}
+  </select>`;
+}
+function renderProfile() {
+  const mem = viewMembers();
+  if (!mem.length) return needMembers();
+  if (!S.ready.profiles) return `<div class="empty">불러오는 중…</div>`;
+  const base = mem.map((m, i) => { const p = pfOf(m.id); return { m, i, p, power: typeof p.power === "number" ? p.power : null }; });
+  const rows = applySort(base, "pf", (r, k) => {
+    if (k === "power") return r.power;
+    if (k === "arena") { const t = validTier(r.p.arena && r.p.arena.t), lg = leagueRank(r.p.arena && r.p.arena.lg); return t == null && !lg ? null : lg * 100 + (t ?? -1); }
+    return validTier(r.p[k]);
+  });
+  const counts = POWER_GRADES.map(g => [g, base.filter(r => r.power != null && powerGrade(r.power) === g).length]);
+  return `<div class="bar">
+    <div class="gradesum">${counts.map(([g, n]) => `<span class="gchip" style="--c:${g[2]}"><b>${g[1]}</b> ${n}명</span>`).join("")}<span class="gchip" style="--c:var(--mut2)"><b>미입력</b> ${base.filter(r => r.power == null).length}명</span></div>
+    ${sortNote("pf", { power: "총력", arena: "결투장", rt: "실시간 결투장", ev: "이벤트 결투장" })}
+    <div class="grow"></div>
+    <span class="hint">총력 점수를 입력하면 등급이 자동으로 붙어요 (신화 7000 · 전설 6000 · 희귀 3500 · 고급 1500 이상) · 결투장 정렬은 리그 → 티어 순</span>
+  </div>
+  <div class="wrap" data-scroll="pf"><table class="g pf">
+    <thead><tr><th class="nm">길드원</th>
+      <th>${sortBtn("pf", "power", "총력")}</th>
+      <th>${sortBtn("pf", "arena", "결투장")}</th>
+      <th>${sortBtn("pf", "rt", "실시간 결투장")}</th>
+      <th>${sortBtn("pf", "ev", "이벤트 결투장")}</th></tr></thead>
+    <tbody>${rows.map(({ m, i, p, power }) => { const g = powerGrade(power); const ar = isObj(p.arena) ? p.arena : {}; return `<tr>
+      <td class="nm" title="${esc(m.name)}"><span class="idx">${i + 1}</span>${esc(m.name)}</td>
+      <td><div class="pwr"><input data-k="pf|${m.id}|power" value="${power != null ? fmtNum(power) : ""}" placeholder="점수" inputmode="numeric" autocomplete="off" ${RO()}>${g ? `<span class="grade" style="--c:${g[2]}">${g[1]}</span>` : '<span class="grade none">—</span>'}</div></td>
+      <td><div class="arena"><select class="lgsel lg${leagueRank(ar.lg)}" data-k="pf|${m.id}|lg" ${RO()}><option value="">리그 —</option>${LEAGUES.map(([v, n]) => `<option value="${v}" ${ar.lg === v ? "selected" : ""}>${n}</option>`).join("")}</select>${tierSelect(`pf|${m.id}|arena`, ar.t)}</div></td>
+      <td>${tierSelect(`pf|${m.id}|rt`, p.rt)}</td>
+      <td>${tierSelect(`pf|${m.id}|ev`, p.ev)}</td>
+    </tr>`; }).join("")}</tbody>
+  </table></div>`;
+}
+function pfChange(t, mid, f) {
+  const p = pfOf(mid);
+  if (f === "power") {
+    const v = parseNum(t.value);
+    if (isNaN(v)) { toast("숫자로 입력하세요"); schedule(); return; }
+    if (v === (typeof p.power === "number" ? p.power : null)) { t.value = fmtNum(v); return; }
+    patchDoc("profiles/" + mid, { power: v });
+    t.value = fmtNum(v);
+  } else {
+    // 티어를 바꿀 땐 세 결투장 값을 새 기준(tv:2)으로 함께 저장
+    const ar = isObj(p.arena) ? p.arena : {};
+    const patch = { tv: 2, arena: { lg: ar.lg || null, t: validTier(ar.t) }, rt: validTier(p.rt), ev: validTier(p.ev) };
+    const v = t.value === "" ? null : +t.value;
+    if (f === "lg") patch.arena.lg = t.value || null;
+    else if (f === "arena") patch.arena.t = v;
+    else patch[f] = v;
+    patchDoc("profiles/" + mid, patch);
+  }
+}
+
+/* ================= 운영진 게시판 ================= */
+const BD_AUTHORS = ["길마", "부길마", "정예(무과금소년)", "정예(TOPAZ)"];
+// 예전에 '정예(나)'로 저장된 글·댓글도 정예(TOPAZ)로 보이게
+const bdName = a => a === "정예(나)" ? "정예(TOPAZ)" : (a || "");
+const BD_CATS = [["notice", "공지·가입조건", "#e3b75b"], ["kick", "추방 논의", "#ea6c6e"], ["kicklog", "추방 기록", "#9aa0b8"], ["free", "자유", "#7ea9ff"]];
+const BD_VOTES = [["yes", "찬성", "var(--win)"], ["no", "반대", "var(--loss)"], ["hold", "보류", "var(--warn)"]];
+const bd = (() => { let a = ""; try { a = bdName(localStorage.getItem("bdAuthor") || ""); } catch (e) {} return { author: a, cat: "notice", title: "", body: "", open: false }; })();
+const cmtDraft = {}, cmtVote = {}, editDraft = {};
+const bdCat = k => BD_CATS.find(c => c[0] === k) || BD_CATS[3];
+const bdComments = p => Object.entries(isObj(p.cm) ? p.cm : {}).filter(([, v]) => isObj(v) && typeof v.body === "string").map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.c || 0) - (b.c || 0));
+const bdActivity = p => Math.max(p.c || 0, p.u || 0, ...bdComments(p).map(x => x.c || 0));
+const bdPosts = () => Object.entries(S.board).map(([id, v]) => ({ id, ...v })).filter(p => p && typeof p.title === "string").sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || bdActivity(b) - bdActivity(a));
+const lastBdSeen = () => { try { return +localStorage.getItem("lastBd") || 0; } catch (e) { return 0; } };
+function bdHasNew() {
+  const ls = lastBdSeen();
+  return Object.values(S.board).some(p => isObj(p) && ((p.c > ls && p.uid !== myId) || bdComments(p).some(c => c.c > ls && c.uid !== myId)));
+}
+function bdTally(p) {
+  // 작성자별 마지막 투표만 집계
+  const last = {}; bdComments(p).forEach(c => { if (c.vote) last[bdName(c.author)] = c.vote; });
+  const t = { yes: 0, no: 0, hold: 0 }; Object.values(last).forEach(v => { if (t[v] != null) t[v]++; });
+  return { t, who: last };
+}
+function renderBoard() {
+  if (!S.ready.board) return `<div class="empty">불러오는 중…</div>`;
+  const f = S.bdFilter || "all"; const ls = lastBdSeen();
+  const posts = bdPosts().filter(p => f === "all" || p.cat === f);
+  const all = bdPosts();
+  const canEditPost = p => !readOnly && (amOwner || (myId && p.uid === myId));
+  const authorSel = (k, v) => `<select data-k="${k}"><option value="">작성자</option>${BD_AUTHORS.map(a => `<option ${v === a ? "selected" : ""}>${a}</option>`).join("")}</select>`;
+  const form = readOnly ? "" : (!bd.open ? `<button class="btn gold" data-act="bdOpen">✏️ 새 글 쓰기</button>` : `<div class="card bdform">
+    <div class="sugrow">${authorSel("bd|author", bd.author)}
+      <select data-k="bd|cat">${BD_CATS.map(([v, n]) => `<option value="${v}" ${bd.cat === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <input data-k="bd|title" value="${esc(bd.title)}" placeholder="제목" maxlength="80" style="flex:1;min-width:180px"></div>
+    <textarea data-k="bd|body" rows="5" placeholder="${bd.cat === "notice" ? "예: 가입 조건 — 총력 3500 이상, 결투장 다이아몬드 이상" : bd.cat === "kick" ? "예: 추방 후보 — OOO(미참 6회), XXX(공성 미참여). 의견 댓글로 남겨 주세요" : bd.cat === "kicklog" ? "예: 11/30 OOO 추방 (사유: 장기 미접속)" : "자유롭게 적어 주세요"}">${esc(bd.body)}</textarea>
+    <div style="display:flex;justify-content:flex-end;gap:6px"><button class="btn" data-act="bdCancel">취소</button><button class="btn gold" data-act="bdPost">올리기</button></div>
+  </div>`);
+  const cnt = k => k === "all" ? all.length : all.filter(p => p.cat === k).length;
+  return `<div class="sugwrap">
+  <div class="bar">${form}<div class="grow"></div><span class="hint">운영진(길마·부길마·정예)끼리 공지·추방 논의·기록을 공유하는 곳이에요</span></div>
+  <div class="bar"><div class="mtabs">${[["all", "전체", "var(--gold)"], ...BD_CATS].map(([k, n, c]) => `<button class="mtab ${f === k ? "on" : ""}" data-act="bdFilter" data-f="${k}">${k === "all" ? "" : `<i class="cdot" style="background:${c}"></i>`}${n} <span class="num" style="opacity:.7">${cnt(k)}</span></button>`).join("")}</div></div>
+  ${posts.length ? posts.map(p => {
+    const [ck, cn, cc] = bdCat(p.cat); const cms = bdComments(p);
+    const isNew = (p.c > ls && p.uid !== myId); const newCm = cms.filter(c => c.c > ls && c.uid !== myId).length;
+    const editing = S.bdEdit === p.id; const ed = editDraft[p.id] || {};
+    const tally = p.cat === "kick" ? bdTally(p) : null;
+    const armed = S.bdArm === p.id;
+    return `<div class="card bdpost ${p.pin ? "pinned" : ""}">
+      <div class="sughd"><span class="stag" style="--c:${cc}">${cn}</span>${p.pin ? '<span class="pin">📌 고정</span>' : ""}<b class="bdtitle">${esc(p.title)}</b>${isNew ? '<span class="newtag">NEW</span>' : ""}<div class="grow"></div>
+        <span class="hint">${esc(bdName(p.author))} · ${fmtTime(p.c)}${p.u ? " (수정됨)" : ""}</span></div>
+      ${editing ? `<div class="bdform" style="margin-top:8px"><input data-k="bde|${p.id}|title" value="${esc(ed.title ?? p.title)}" maxlength="80"><textarea data-k="bde|${p.id}|body" rows="5">${esc(ed.body ?? p.body)}</textarea>
+        <div style="display:flex;justify-content:flex-end;gap:6px"><button class="btn sm" data-act="bdEditCancel">취소</button><button class="btn sm gold" data-act="bdEditSave" data-id="${p.id}">저장</button></div></div>`
+        : `<div class="sugbody">${esc(p.body || "")}</div>`}
+      ${tally ? `<div class="tally">${BD_VOTES.map(([v, n, c]) => `<span style="color:${c}">${n} <b class="num">${tally.t[v]}</b></span>`).join("")}${Object.keys(tally.who).length ? `<span class="hint">· ${Object.entries(tally.who).map(([a, v]) => `${esc(a)}: ${BD_VOTES.find(x => x[0] === v)[1]}`).join(", ")}</span>` : ""}</div>` : ""}
+      <div class="bdtools">
+        ${readOnly ? "" : `<button class="linkbtn" data-act="bdPin" data-id="${p.id}">${p.pin ? "고정 해제" : "📌 고정"}</button>`}
+        ${canEditPost(p) && !editing ? `<button class="linkbtn" data-act="bdEdit" data-id="${p.id}">수정</button><button class="linkbtn danger ${armed ? "armed" : ""}" data-act="bdDel" data-id="${p.id}">${armed ? "정말 삭제?" : "삭제"}</button>` : ""}
+        <span class="hint">댓글 ${cms.length}${newCm ? ` <span class="newtag">+${newCm}</span>` : ""}</span>
+      </div>
+      <div class="cmts">${cms.map(c => { const v = c.vote && BD_VOTES.find(x => x[0] === c.vote); const cArm = S.bdArm === p.id + "/" + c.id; return `<div class="cmt">
+        <b>${esc(bdName(c.author))}</b>${v ? `<span class="stag" style="--c:${v[2]}">${v[1]}</span>` : ""}<span class="cmtbody">${esc(c.body)}</span><span class="hint">${fmtTime(c.c)}</span>
+        ${!readOnly && (amOwner || (myId && c.uid === myId)) ? `<button class="linkbtn danger ${cArm ? "armed" : ""}" data-act="bdCmtDel" data-id="${p.id}" data-c="${c.id}">${cArm ? "삭제?" : "×"}</button>` : ""}</div>`; }).join("")}
+        ${readOnly ? "" : `<div class="cmtform">${authorSel("bdc|author", bd.author)}
+          ${p.cat === "kick" ? `<span class="votes">${BD_VOTES.map(([v, n, c]) => `<button class="stbtn ${cmtVote[p.id] === v ? "on" : ""}" style="--c:${c}" data-act="bdVote" data-id="${p.id}" data-v="${v}">${n}</button>`).join("")}</span>` : ""}
+          <input data-k="bdc|${p.id}" value="${esc(cmtDraft[p.id] || "")}" placeholder="${p.cat === "kick" ? "의견 (찬성/반대/보류를 고르고 적어 주세요)" : "댓글 달기"}" maxlength="500">
+          <button class="btn sm" data-act="bdCmt" data-id="${p.id}">등록</button></div>`}
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">아직 글이 없어요</div>`}
+  </div>`;
+}
+
+/* ================= 백업 ================= */
+const BK_DOCS = ["guild/members", "config/main"];
+const BK_COLS = ["siege", "gw", "descent", "decks", "profiles", "suggestions", "board", "mlog"];
+async function collectBackup() {
+  const docs = {};
+  for (const p of BK_DOCS) { const s = await db.doc(p).get(); if (s.exists) docs[p] = s.data(); }
+  for (const c of BK_COLS) { const q = await db.collection(c).limit(1000).get(); q.docs.forEach(d => { docs[c + "/" + d.id] = d.data(); }); }
+  return { app: "7k-guild", v: 1, at: new Date().toISOString(), count: Object.keys(docs).length, docs };
+}
+async function exportBackup() {
+  if (!db) { toast("아직 연결 중이에요"); return; }
+  S.bk = { busy: "내보내는 중…" }; renderModal();
+  try {
+    const data = await collectBackup();
+    const json = JSON.stringify(data);
+    const name = `길드관리_백업_${todayStr()}.json`;
+    let saved = false;
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); saved = true; } catch (e) { console.warn(e); }
+    S.bk = { json, name, count: data.count, saved };
+    toast(saved ? `백업 파일을 저장했어요 (${data.count}건)` : "파일 저장이 안 돼서 아래 복사 버튼을 써 주세요");
+  } catch (e) { console.error(e); S.bk = { err: "백업 실패: " + (e.message || e.code || "") }; }
+  renderModal();
+}
+async function importBackup(file) {
+  if (!canWrite()) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast("백업 파일을 읽을 수 없어요"); return; }
+  if (!data || data.app !== "7k-guild" || !isObj(data.docs)) { toast("이 웹의 백업 파일이 아니에요"); return; }
+  const ok = Object.entries(data.docs).filter(([p, v]) => isObj(v) && (BK_DOCS.includes(p) || (BK_COLS.includes(p.split("/")[0]) && p.split("/").length === 2)));
+  S.bk = { busy: `불러오는 중… 0/${ok.length}` }; renderModal();
+  let n = 0;
+  for (const [p, v] of ok) {
+    try { await db.doc(p).set(v); exists.add(p); n++; } catch (e) { console.error(p, e); }
+    if (n % 5 === 0) { S.bk = { busy: `불러오는 중… ${n}/${ok.length}` }; renderModal(); }
+    await new Promise(r => setTimeout(r, 120));
+  }
+  S.bk = { done: `${n}/${ok.length}건을 불러왔어요 (${(data.at || "").slice(0, 10)} 백업)` }; renderModal();
+  siegeKey = ""; ensureSiegeSub();
+}
+
+/* ================= 길드원 로그 ================= */
+const MLOG_T = { join: ["가입", "var(--win)"], leave: ["탈퇴", "var(--loss)"], rename: ["닉네임 변경", "var(--sweep)"] };
+function logMember(t, mid, data) {
+  if (!db || readOnly) return;
+  const id = "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  setDoc("mlog/" + id, { t, mid, at: Date.now(), date: todayStr(), ...data });
+}
+function mlogEntries() {
+  return Object.entries(S.mlog).map(([id, v]) => ({ id, ...v })).filter(x => x && MLOG_T[x.t] && !x.approx)
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
+}
+function renderMlog(partsOnly) {
+  if (!S.ready.mlog || !S.ready.members) return partsOnly ? null : `<div class="empty">불러오는 중…</div>`;
+  const f = S.mlogFilter || "all", q = (S.mlogQ || "").trim().toLowerCase();
+  const all = mlogEntries();
+  const list = all.filter(x => (f === "all" || x.t === f) && (!q || [x.name, x.from, x.to].some(v => (v || "").toLowerCase().includes(q))));
+  const cnt = k => k === "all" ? all.length : all.filter(x => x.t === k).length;
+  const cur = name => { const m = memberList().find(mm => mm.name === name); return m; };
+  let lastMonth = "";
+  const rows = list.map(x => {
+    const [lbl, col] = MLOG_T[x.t];
+    const mon = (x.date || "").slice(0, 7);
+    const head = mon !== lastMonth ? `<div class="mlmon">${mon ? monthLabel(mon) : "날짜 없음"}</div>` : ""; lastMonth = mon;
+    const now = S.members[x.mid] && S.members[x.mid].name;
+    const what = x.t === "rename" ? `<b>${esc(x.from)}</b> → <b>${esc(x.to)}</b>` : `<b>${esc(x.name)}</b>`;
+    const note = x.t !== "rename" && now && now !== x.name ? `<span class="hint">(지금 이름: ${esc(now)})</span>` : x.t === "leave" ? "" : "";
+    const armed = S.mlogArm === x.id;
+    return `${head}<div class="mlrow">
+      <span class="mldate num">${x.date ? mdw(x.date) : "–"}</span>
+      <span class="stag" style="--c:${col}">${lbl}</span>
+      <span class="mlwhat">${what} ${note}</span>
+      <span class="grow"></span>
+      ${amOwner && !readOnly ? `<button class="linkbtn danger ${armed ? "armed" : ""}" data-act="mlogDel" data-id="${x.id}" title="잘못 남은 기록 지우기">${armed ? "삭제?" : "×"}</button>` : ""}
+    </div>`;
+  }).join("");
+  const listHtml = `<div class="card mllist">${rows || '<div class="empty" style="padding:30px">기록이 없어요</div>'}</div>`;
+  if (partsOnly) return listHtml;
+  return `<div class="sugwrap">
+    <div class="bar">
+      <div class="mtabs">${[["all", "전체"], ["join", "가입"], ["leave", "탈퇴"], ["rename", "닉네임 변경"]].map(([k, n]) => `<button class="mtab ${f === k ? "on" : ""}" data-act="mlogFilter" data-f="${k}">${n} <span class="num" style="opacity:.7">${cnt(k)}</span></button>`).join("")}</div>
+      <input data-k="mlogq" id="mlogQ" placeholder="🔍 이름 검색 (예전 닉네임도)" value="${esc(S.mlogQ || "")}" style="width:200px">
+    </div>
+    <div class="banner" style="background:var(--goldbg);border-color:rgba(227,183,91,.45);color:var(--gold2)">📌 길드원 로그는 <b>2026년 12월 15일부터</b> 기록됩니다. 길드원 관리에서 추가 · 삭제 · 이름 변경을 하면 가입 · 탈퇴 · 닉네임 변경으로 자동으로 남아요.</div>
+    <div id="mlogBody">${listHtml}</div>
+  </div>`;
+}
+
+/* ================= 건의함 ================= */
+const SUG_AUTHORS = ["길마", "부길마", "정예(무과금소년)", "기타"];
+const SUG_CATS = [["feature", "기능 추가", "var(--win)"], ["bug", "오류", "var(--loss)"], ["change", "수정 요청", "var(--sweep)"], ["etc", "기타", "var(--mut)"]];
+const SUG_STATUS = [["new", "접수", "var(--mut)"], ["doing", "진행 중", "var(--sweep)"], ["done", "완료", "var(--win)"], ["hold", "보류", "var(--warn)"]];
+let myId = null, amOwner = false;
+const sugDraft = (() => { let a = ""; try { a = localStorage.getItem("sugAuthor") || ""; } catch (e) {} return { author: a, cat: "feature", body: "" }; })();
+const replyDraft = {};
+const sugList = () => Object.entries(S.sug).map(([id, v]) => ({ id, ...v })).filter(x => x && typeof x.body === "string").sort((a, b) => (b.c || 0) - (a.c || 0));
+const fmtTime = t => { if (!t) return ""; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const lastSugSeen = () => { try { return +localStorage.getItem("lastSug") || 0; } catch (e) { return 0; } };
+function renderSug() {
+  if (!S.ready.sug) return `<div class="empty">불러오는 중…</div>`;
+  const all = sugList(); const f = S.sugFilter || "open";
+  const list = all.filter(x => f === "all" ? true : f === "done" ? x.status === "done" : x.status !== "done");
+  const cnt = { open: all.filter(x => x.status !== "done").length, done: all.filter(x => x.status === "done").length, all: all.length };
+  const tag = (arr, k) => { const t = arr.find(x => x[0] === k) || arr[0]; return `<span class="stag" style="--c:${t[2]}">${t[1]}</span>`; };
+  const form = readOnly ? "" : `<div class="card sugform">
+    <div class="sugrow">
+      <select data-k="sgd|author"><option value="">작성자 선택</option>${SUG_AUTHORS.map(a => `<option ${sugDraft.author === a ? "selected" : ""}>${a}</option>`).join("")}</select>
+      <select data-k="sgd|cat">${SUG_CATS.map(([v, n]) => `<option value="${v}" ${sugDraft.cat === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <span class="hint">관리진(길마·부길마·정예)이 바라는 기능이나 오류를 남겨 주세요.</span>
+    </div>
+    <textarea data-k="sgd|body" rows="3" placeholder="예: 공성전에 요일별 평균도 보였으면 좋겠어요">${esc(sugDraft.body)}</textarea>
+    <div style="text-align:right"><button class="btn gold" data-act="sugAdd">건의 올리기</button></div>
+  </div>`;
+  return `<div class="sugwrap">${form}
+  <div class="bar" style="margin-top:14px">
+    <div class="mtabs">${[["open", "처리 전"], ["done", "완료"], ["all", "전체"]].map(([k, n]) => `<button class="mtab ${f === k ? "on" : ""}" data-act="sugFilter" data-f="${k}">${n} <span class="num" style="opacity:.7">${cnt[k]}</span></button>`).join("")}</div>
+    <div class="grow"></div>
+    <span class="hint">관리진 누구나 상태 변경과 답변을 달 수 있어요</span>
+  </div>
+  ${list.length ? list.map(x => {
+    const mine = myId && x.uid === myId; const canDel = !readOnly && (amOwner || mine);
+    const armed = S.sugArm === x.id;
+    return `<div class="card sugcard ${x.status === "done" ? "done" : ""}">
+      <div class="sughd">${tag(SUG_CATS, x.cat)}<b>${esc(x.author || "익명")}</b><span class="hint">${fmtTime(x.c)}</span>${x.c > lastSugSeen() && !mine ? '<span class="newtag">NEW</span>' : ""}<div class="grow"></div>${tag(SUG_STATUS, x.status || "new")}
+        ${canDel ? `<button class="btn sm danger ${armed ? "armed" : ""}" data-act="sugDel" data-id="${x.id}">${armed ? "정말 삭제" : "삭제"}</button>` : ""}</div>
+      <div class="sugbody">${esc(x.body)}</div>
+      ${x.reply ? `<div class="sugreply"><b>답변</b> <span class="hint">${fmtTime(x.ru)}</span><div>${esc(x.reply)}</div></div>` : ""}
+      ${amOwner && !readOnly ? `<div class="sugadmin">
+        <div class="sugst">${SUG_STATUS.map(([v, n, c]) => `<button class="stbtn ${ (x.status || "new") === v ? "on" : ""}" style="--c:${c}" data-act="sugStatus" data-id="${x.id}" data-v="${v}">${n}</button>`).join("")}</div>
+        <div class="sugrow"><textarea data-k="rpd|${x.id}" rows="1" placeholder="답변 달기">${esc(replyDraft[x.id] ?? x.reply ?? "")}</textarea><button class="btn sm" data-act="sugReply" data-id="${x.id}">답변 저장</button></div>
+      </div>` : ""}
+    </div>`;
+  }).join("") : `<div class="empty">${f === "done" ? "완료된 건의가 없어요" : "아직 건의가 없어요"}</div>`}
+  </div>`;
+}
+
+/* ================= 패치노트 ================= */
+const NOTES = [
+  { v: "2.0", date: "2027-01-01", items: [
+    ["new", "새 주소로 이전 — 로그인 없이 링크만으로 접속, 기록은 Firebase에 실시간 저장·공유"],
+    ["change", "관리진 모두 같은 권한 (건의함 답변·상태 변경, 로그 삭제 등)"],
+  ]},
+  { v: "1.27", date: "2026-12-15", items: [
+    ["new", "길드원 로그 탭 추가 (12/15부터 기록) — 길드원 관리에서 추가·삭제·이름 변경을 하면 날짜와 함께 가입 / 탈퇴 / 닉네임 변경으로 자동 기록, 예전 닉네임으로도 검색"],
+  ]},
+  { v: "1.26", date: "2026-12-13", items: [
+    ["new", "길드전: 진행한 경기에서 2회 이하 공격(미참 포함)한 칸은 빨간 배경으로 표시 (사유·가입 전은 제외)"],
+    ["new", "길드전: 길드원마다 체크박스 3개 — 운영진이 직접 눌러 체크 (시즌별로 따로 저장)"],
+  ]},
+  { v: "1.25", date: "2026-12-06", items: [
+    ["new", "길드전 덱: 검색창 옆 영웅 3칸 — 적은 영웅(예: 선란·파이크·이브)이 모두 들어 있는 덱만 표시, 외성·내성 칸 선택과 함께 사용 가능"],
+    ["fix", "외성1처럼 한 칸만 볼 때 카드가 길게 늘어나던 문제와 맨 윗줄이 가려지던 문제 수정"],
+  ]},
+  { v: "1.24", date: "2026-12-06", items: [
+    ["change", "길드전 덱: 외성 1~5, 내성 1~3, 본성으로 번호를 나눠서 체크 (예전에 번호 없이 체크한 외성·내성은 외성1·내성1로 옮김)"],
+    ["change", "최신화 날짜는 외성·내성·본성마다 하나씩, 위쪽 버튼 줄에서 입력"],
+    ["new", "위쪽 칸 버튼을 여러 개 누르면 나란히 놓고 비교 (예: 내성1 + 내성2) — 칸마다 덱 수, 많이 쓴 영웅 집계 표시"],
+  ]},
+  { v: "1.23", date: "2026-12-04", items: [
+    ["new", "길드전 덱: 외성·내성·본성·미지정 버튼 옆에 '최신화' 날짜 칸 추가 — 각각 언제 덱을 최신화했는지 직접 기록 (모두에게 똑같이 보임)"],
+  ]},
+  { v: "1.22", date: "2026-12-01", items: [
+    ["new", "💾 데이터 백업·복원 — 모든 기록을 .json 파일 하나로 받기, 다른 계정의 새 페이지에서 그대로 불러오기"],
+  ]},
+  { v: "1.21", date: "2026-12-01", items: [
+    ["new", "운영진 게시판 탭 추가 (건의함 반영) — 공지·가입조건 / 추방 논의 / 추방 기록 / 자유 분류로 글쓰기, 댓글, 글 수정·삭제"],
+    ["new", "추방 논의 글은 댓글에 찬성·반대·보류를 골라 의견을 남기고, 운영진별 최종 의견과 집계를 표시"],
+    ["new", "중요한 글은 📌 고정으로 맨 위에 두기, 새 글·새 댓글이 오면 탭에 금색 점 표시"],
+  ]},
+  { v: "1.20.1", date: "2026-11-24", items: [
+    ["fix", "길드전 가입 기준 수정 — 경기 전날이나 당일에 가입한 사람은 그 경기를 '가입 전'으로 표시하고 미참에서 제외 (예: 22·23일 가입 → 23일 길드전 제외, 21일까지 가입해야 참여 대상)"],
+  ]},
+  { v: "1.20", date: "2026-11-22", items: [
+    ["fix", "프로필: 마스터 티어를 마스터 6 ~ 마스터 1의 6단계로 수정 (결투장·실시간·이벤트 결투장 모두), 나머지 티어는 3~1 그대로"],
+    ["fix", "이미 입력한 마스터 이상 티어는 그대로 유지되도록 자동 변환 (예전 마스터 3 → 마스터 3)"],
+  ]},
+  { v: "1.19.1", date: "2026-11-20", items: [
+    ["fix", "길드원 관리 창 폭을 넓혀서 오른쪽 삭제 버튼이 잘리지 않게 수정"],
+  ]},
+  { v: "1.19", date: "2026-11-20", items: [
+    ["new", "길드전: 경기 칸을 눌러 사유 등록 (미리 등록 가능) — 사유 있는 칸은 보라색 테두리로 표시, 마우스를 올리면 사유 내용 표시"],
+    ["change", "사유 있는 경기는 미참·미참률에서 제외 (승패는 그대로 반영), 길드원별 '사유' 횟수 칸 추가"],
+  ]},
+  { v: "1.18.1", date: "2026-11-18", items: [
+    ["change", "길드전 덱: 길드원 이름 글씨를 조금 키움"],
+  ]},
+  { v: "1.18", date: "2026-11-18", items: [
+    ["change", "길드전 덱: 영웅·반지·펫 칸에는 영어가 입력되지 않도록 변경 (영어로 치면 안내 메시지 표시, 속공·메모 칸은 그대로)"],
+  ]},
+  { v: "1.17", date: "2026-11-18", items: [
+    ["new", "길드전 덱: '미지정' 버튼 — 외성·내성·본성 어디에도 체크 안 된 덱만 모아 보기 (아무것도 안 적힌 빈 덱은 제외)"],
+  ]},
+  { v: "1.16", date: "2026-11-17", items: [
+    ["new", "건의함 탭 추가 — 관리진(길마·부길마·정예)이 작성자·분류(기능 추가/오류/수정 요청/기타)를 골라 건의 작성"],
+    ["new", "건의마다 상태(접수/진행 중/완료/보류)와 답변 표시, 처리 전·완료·전체로 나눠 보기"],
+    ["new", "새 건의가 오면 탭 이름 옆에 금색 점 표시"],
+  ]},
+  { v: "1.15", date: "2026-11-17", items: [
+    ["change", "길드전: '빈 칸 위로' 대신 경기 머리칸(#1, #2…)을 눌러 그날 참여 횟수 많은 순/적은 순 정렬 (기록 없으면 0회, 가입 전은 맨 아래)"],
+  ]},
+  { v: "1.14", date: "2026-11-15", items: [
+    ["new", "길드전 덱: 덱마다 외성·내성·본성 체크 (여러 개 체크 가능)"],
+    ["new", "덱 탭 위쪽 전체/외성/내성/본성 버튼으로 해당 덱만 모아 보기 (검색과 함께 쓰면 둘 다 맞는 덱만 표시)"],
+  ]},
+  { v: "1.13.1", date: "2026-11-15", items: [
+    ["fix", "한글을 빠르게 치면 글자가 ㄱㅣ처럼 끊겨서 입력되던 문제 수정 — 칸에 입력하는 동안에는 화면 갱신을 멈추고, 칸에서 벗어날 때 반영"],
+  ]},
+  { v: "1.13", date: "2026-11-15", items: [
+    ["new", "길드전 덱: 펫 칸 옆에 반지 칸과 같은 크기의 속공 칸 추가 (펫 칸은 그만큼 줄어듦)"],
+  ]},
+  { v: "1.12", date: "2026-11-15", items: [
+    ["new", "길드원 관리에 가입일 추가 — 가입일 이전 길드전은 미참·미참률 집계에서 제외하고 표에 '가입 전'으로 표시"],
+    ["change", "새 길드원을 추가하면 가입일이 오늘로 자동 입력 (가입일이 비어 있으면 시즌 처음부터 집계)"],
+  ]},
+  { v: "1.11", date: "2026-11-14", items: [
+    ["new", "길드전 덱: 영웅 칸마다 옆에 작은 반지 칸 추가 (예: 6분5공 — 반지 성급+앞글자, 세공 성급+앞글자)"],
+    ["change", "덱 검색에서 반지도 검색돼요"],
+  ]},
+  { v: "1.10", date: "2026-11-14", items: [
+    ["new", "오른쪽 위 '가나다순' 버튼 — 켜면 모든 탭에서 길드원을 이름 가나다순으로 표시 (끄면 길드원 관리의 기본 순서로 복귀, 내 화면에만 적용)"],
+  ]},
+  { v: "1.9.1", date: "2026-11-14", items: [
+    ["fix", "길드전: 스크롤해 둔 표에서 승만 눌러도 입력창이 닫히던 문제 수정"],
+    ["change", "길드전: 승과 패를 둘 다 고르면 입력창이 자동으로 닫힘 (5승·5패는 한 번만 눌러도 닫힘)"],
+  ]},
+  { v: "1.9", date: "2026-11-14", items: [
+    ["new", "프로필 탭 추가 — 길드원별 총력, 결투장(리그+티어), 실시간 결투장, 이벤트 결투장 티어 기록"],
+    ["new", "총력 점수를 입력하면 등급 자동 표시 (신화 7000 · 전설 6000 · 희귀 3500 · 고급 1500 이상, 그 아래는 일반) + 등급별 인원 요약"],
+    ["new", "총력·결투장·실시간·이벤트 결투장 높은 순/낮은 순 정렬 (결투장은 리그 → 티어 순서)"],
+  ]},
+  { v: "1.8", date: "2026-11-14", items: [
+    ["new", "길드원 관리: ⤒ 맨 위로, ⤓ 맨 아래로 이동 버튼 추가"],
+  ]},
+  { v: "1.7", date: "2026-11-14", items: [
+    ["new", "✎ 빈 칸 위로: 아직 입력 안 한 사람을 위쪽으로 모아서 입력하기 쉽게 (공성전은 요일/이번 주 선택, 강림은 현재 회차, 길드전은 경기 선택)"],
+    ["new", "입력하는 동안 줄이 움직이지 않도록 켠 순간의 순서로 고정 — '↻ 다시 정렬'로 갱신, 남은 빈 칸 인원 표시"],
+  ]},
+  { v: "1.6", date: "2026-11-14", items: [
+    ["new", "왼쪽 위 로고를 누르면 사진을 올려 길드 로고로 바꿀 수 있어요 (정사각형으로 잘려 저장, 같이 쓰는 사람에게도 똑같이 보임, 기본 로고로 되돌리기 가능)"],
+  ]},
+  { v: "1.5", date: "2026-11-14", items: [
+    ["change", "공성전: 한 화면에 한 주씩 보기 — 월 탭 아래 주차 탭(전월 마지막 주, 1주차, 2주차…)으로 이동, 이번 주에는 금색 점 표시"],
+    ["change", "강림: 한 화면에 한 회차씩 보기 — 월을 추가하면 그 달 회차 탭이 자동으로 생기고, 이전 회차 점수·증감·기록 방식이 나란히 표시"],
+    ["new", "공성전: 요일별 점수, 주 합계를 버튼으로 높은 순/낮은 순 정렬"],
+    ["new", "강림: 이번 회차 점수, 이전 회차 점수, 증감을 높은 순/낮은 순 정렬"],
+    ["change", "길드전: 정렬을 승률·미참·미참률만 남기고 높은 순/낮은 순 모두 가능하게 변경"],
+    ["new", "공성전·강림 표 아래에 길드 합계 줄 추가"],
+  ]},
+  { v: "1.4", date: "2026-11-14", items: [
+    ["new", "패치노트 탭 추가 — 업데이트될 때마다 바뀐 내용을 여기서 볼 수 있어요. 새 내용이 있으면 탭에 금색 점이 떠요."],
+  ]},
+  { v: "1.3", date: "2026-11-14", items: [
+    ["change", "길드전 덱 검색 시 검색어가 들어간 덱만 카드로 모아서 표시 (덱 수·인원 표시, 카드에서 바로 수정 가능)"],
+  ]},
+  { v: "1.2", date: "2026-11-14", items: [
+    ["fix", "길드전 덱 검색창에 한글을 치면 ㅅㅓㄴ처럼 자모가 분리되던 문제 수정"],
+    ["fix", "한글 입력 중 다른 사람의 수정이 들어와도 입력이 끊기지 않도록 수정"],
+    ["new", "공성전·강림: 화살표로 추가한 달 탭 옆 × 버튼으로 삭제 (한 번 더 눌러 확인, 그 달 기록도 함께 삭제)"],
+    ["change", "월 탭을 연도별로 줄바꿈해서 가로로 길어지지 않게 변경"],
+  ]},
+  { v: "1.1", date: "2026-11-14", items: [
+    ["fix", "공성전·강림에서 화살표로 추가한 12월·1월 탭이 다른 달을 누르면 사라지던 문제 수정"],
+  ]},
+  { v: "1.0", date: "2026-11-14", items: [
+    ["new", "첫 공개 — 공성전(주차별 기록·90% 소탕), 길드전(시즌별 승/패·승률·미참률), 강림(2주 주기·상위 3회 합산·95% 소탕), 길드전 덱(30명 × 5덱)"],
+    ["new", "길드원 추가·삭제·이름 변경·순서 변경 (최대 30명, 모든 탭 공통)"],
+    ["new", "기록 실시간 저장·공유"],
+  ]},
+];
+function renderNotes() {
+  const tag = { new: ["NEW", "var(--win)"], fix: ["수정", "var(--loss)"], change: ["변경", "var(--sweep)"] };
+  return `<div class="notes">${NOTES.map((n, i) => `<div class="card note">
+    <div class="nh"><b>v${n.v}</b>${i === 0 ? '<span class="latest">최신</span>' : ""}<span class="nd">${n.date.replace(/-/g, ".")}</span></div>
+    <ul>${n.items.map(([t, txt]) => `<li><span class="ntag" style="color:${tag[t][1]};border-color:${tag[t][1]}">${tag[t][0]}</span><span>${esc(txt)}</span></li>`).join("")}</ul>
+  </div>`).join("")}</div>`;
+}
+
+/* ================= popover ================= */
+function openPop(target, pop) { S.pop = { ...pop, anchor: target.getBoundingClientRect() }; renderPop(); }
+function closePop() { S.pop = null; renderPop(); }
+function renderPop() {
+  const el = $("#pop");
+  if (!S.pop) { el.hidden = true; return; }
+  const p = S.pop; const m = S.members[p.mid];
+  if (!m) { S.pop = null; el.hidden = true; return; }
+  let html = "";
+  if (p.type === "gw") {
+    const s = S.gw[p.sid]; if (!s) { closePop(); return; }
+    const e = gwEntry(s, p.date, p.mid); const w = e ? e[0] : null, l = e ? e[1] : null;
+    const ex = gwExcuse(s, p.date, p.mid);
+    const idx = gwDates(s).indexOf(p.date) + 1;
+    html = `<h4>${esc(m.name)}</h4><div class="sub">${esc(s.name || "")} #${idx} · ${mdw(p.date)}</div>
+      <div class="row"><label>승</label>${[0,1,2,3,4,5].map(n => `<button class="pick w ${w === n ? "on" : ""}" data-act="gwPick" data-w="${n}">${n}</button>`).join("")}</div>
+      <div class="row"><label>패</label>${[0,1,2,3,4,5].map(n => `<button class="pick l ${l === n ? "on" : ""}" data-act="gwPick" data-l="${n}">${n}</button>`).join("")}</div>
+      <div class="foot"><span class="info">${e ? `공격 ${w + l}/5 · ${5 - w - l ? (ex ? `<span style="color:#c08cff">미참 ${5 - w - l}회 (사유로 제외)</span>` : `<span style="color:var(--warn)">미참 ${5 - w - l}회</span>`) : "전부 참여"}` : "기록 없음"}</span>
+      <span><button class="btn sm" data-act="gwClear">승패 지우기</button></span></div>
+      <hr>
+      <div class="row exrow"><label style="color:#c08cff">사유</label><input data-k="gwx" value="${esc(ex || "")}" placeholder="예: 출장, 병원 (운영진 확인)" maxlength="60"></div>
+      <div class="foot"><span class="info">${ex ? '<span style="color:#c08cff">사유 등록됨 · 이 경기 미참은 세지 않아요</span>' : "사유를 등록하면 이 경기 미참은 세지 않아요"}</span>
+      <span>${ex ? '<button class="btn sm" data-act="gwExClear">사유 해제</button> ' : ""}<button class="btn sm" data-act="gwExSave">${ex ? "사유 수정" : "사유 등록"}</button> <button class="btn sm gold" data-act="closePop">닫기</button></span></div>`;
+  } else if (p.type === "dc") {
+    const e = dEntry(p.start, p.mid) || {}; const a = e.a || [];
+    const prev = dTotal(dEntry(addDays(p.start, -14), p.mid));
+    const ns = nextSweep(p.start, p.mid);
+    const t3 = top3(a); const topIdx = new Set(); const used = [...t3];
+    a.forEach((x, i) => { const k = used.indexOf(x.v); if (k >= 0) { topIdx.add(i); used.splice(k, 1); } });
+    const tot = dTotal(e);
+    html = `<h4>${esc(m.name)}</h4><div class="sub">강림 ${md(p.start)} ~ ${mdw(addDays(p.start, 13))}</div>
+      <div class="info">이전 시즌: <b class="num">${prev ? fmtNum(prev) : "기록 없음"}</b>${prev ? ` → 1회분 기준 ${fmtNum(prev / 3)}` : ""}</div>
+      <div class="row" style="margin-top:8px"><button class="btn gold" style="flex:1" data-act="dcSweep" ${ns ? "" : "disabled"}>소탕 +1 ${ns ? `<span class="num" style="font-weight:400">(${fmtNum(ns)})</span>` : ""}</button></div>
+      <div class="info" style="margin-top:8px">공격 기록 ${a.length ? `(${a.length}회, 금색 = 합산되는 상위 3회)` : ""}</div>
+      <div class="chips">${a.length ? a.map((x, i) => `<span class="chip ${topIdx.has(i) ? "top" : ""} ${x.s ? "s" : ""}">${x.s ? "소탕 " : ""}${fmtNum(x.v)}<button data-act="dcDel" data-i="${i}" title="삭제">×</button></span>`).join("") : '<span class="info">없음</span>'}</div>
+      <div class="row"><input data-k="dcadd" placeholder="직접 친 1회 점수 (예: 350만)" inputmode="numeric"><button class="btn" data-act="dcAdd">추가</button></div>
+      <hr>
+      <div class="row"><input data-k="dctot" placeholder="또는 총점 직접 입력" value="${e.t != null ? fmtNum(e.t) : ""}" inputmode="numeric"><button class="btn" data-act="dcTot">저장</button></div>
+      <div class="foot"><span>합계 <span class="tot">${tot != null ? fmtNum(tot) : "—"}</span>${e.t != null ? '<span class="info"> (직접입력)</span>' : ""}</span>
+      <span><button class="btn sm" data-act="dcClear">지우기</button> <button class="btn sm gold" data-act="closePop">닫기</button></span></div>`;
+  }
+  renderInto(el, html);
+  el.hidden = false;
+  const r = p.anchor, pw = el.offsetWidth, ph = el.offsetHeight;
+  let x = r.left, y = r.bottom + 6;
+  if (x + pw > innerWidth - 8) x = innerWidth - pw - 8;
+  if (y + ph > innerHeight - 8) y = Math.max(8, r.top - ph - 6);
+  el.style.left = Math.max(8, x) + "px"; el.style.top = y + "px";
+}
+
+/* ================= modal ================= */
+function openModal(m) { S.modal = m; renderModal(); }
+function closeModal() { S.modal = null; renderModal(); }
+function renderModal() {
+  const wrap = $("#modal"), card = $("#modalCard");
+  if (!S.modal) { wrap.hidden = true; return; }
+  const M = S.modal; let html = "";
+  if (M.type === "members") {
+    const mem = memberList();
+    html = `<h3>👥 길드원 관리 <span class="num" style="color:var(--mut);font-size:14px">${mem.length}/${MAX_MEMBERS}</span></h3>
+      <div class="hint">여기서 바꾼 명단이 모든 탭에 똑같이 적용돼요. 삭제하면 그 사람의 기록은 화면에서 숨겨져요.<br><b>가입일</b>을 넣으면 가입 전 길드전은 미참으로 세지 않아요 (경기 전날 이후 가입이면 그 경기도 제외). 새로 추가하면 오늘 날짜가 자동으로 들어가요.</div>
+      ${readOnly ? "" : `<div class="mrow"><input data-k="newmem" placeholder="새 길드원 이름" maxlength="24" ${mem.length >= MAX_MEMBERS ? "disabled" : ""}><button class="btn gold" data-act="addMember" ${mem.length >= MAX_MEMBERS ? "disabled" : ""}>추가</button></div>`}
+      ${mem.length >= MAX_MEMBERS ? '<div class="hint" style="color:var(--warn);margin-top:6px">최대 30명이에요.</div>' : ""}
+      <div class="mlist">${mem.map((m, i) => `<div class="mrow"><span class="idx">${i + 1}</span>
+        <input data-k="mn|${m.id}" value="${esc(m.name)}" maxlength="24" ${RO()}>
+        <label class="jd" title="가입일 — 이 날 이전 길드전은 미참으로 세지 않아요"><span>가입</span><input type="date" data-k="mj|${m.id}" value="${m.j || ""}" ${RO()}></label>
+        ${readOnly ? "" : `<button class="btn sm" data-act="mvEdge" data-id="${m.id}" data-to="top" title="맨 위로" ${i === 0 ? "disabled" : ""}>⤒</button>
+        <button class="btn sm" data-act="mvMember" data-id="${m.id}" data-d="-1" title="한 칸 위로" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="btn sm" data-act="mvMember" data-id="${m.id}" data-d="1" title="한 칸 아래로" ${i === mem.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="btn sm" data-act="mvEdge" data-id="${m.id}" data-to="bottom" title="맨 아래로" ${i === mem.length - 1 ? "disabled" : ""}>⤓</button>
+        <button class="btn sm danger ${M.arm === m.id ? "armed" : ""}" data-act="delMember" data-id="${m.id}">${M.arm === m.id ? "정말 삭제" : "삭제"}</button>`}</div>`).join("")}</div>
+      <div style="text-align:right;margin-top:14px"><button class="btn" data-act="closeModal">닫기</button></div>`;
+  } else if (M.type === "season") {
+    const s = M.id ? S.gw[M.id] : null;
+    const v = M.form;
+    const preview = v.start ? gwDates({ start: v.start, games: +v.games || 18 }) : [];
+    html = `<h3>${s ? "시즌 설정" : "새 길드전 시즌"}</h3>
+      <div class="hint">시작일부터 월·수·토만 골라 경기 수만큼 날짜를 만들어요.</div>
+      <label class="field"><span>시즌 이름</span><input data-k="sf|name" value="${esc(v.name)}"></label>
+      <label class="field"><span>시작일 (첫 경기 날)</span><input type="date" data-k="sf|start" value="${v.start}"></label>
+      <label class="field"><span>경기 수</span><input type="number" min="1" max="60" data-k="sf|games" value="${v.games}"></label>
+      ${preview.length ? `<div class="hint">→ ${mdw(preview[0])} 부터 ${mdw(preview[preview.length - 1])} 까지 ${preview.length}경기</div>` : ""}
+      ${s && v.start !== s.start ? '<div class="hint" style="color:var(--warn)">시작일을 바꾸면 날짜가 달라진 경기의 기존 기록은 표에서 보이지 않게 돼요.</div>' : ""}
+      <div style="display:flex;justify-content:space-between;margin-top:16px;gap:8px">
+        <span>${s ? `<button class="btn danger ${M.arm ? "armed" : ""}" data-act="delSeason">${M.arm ? "정말 시즌 삭제" : "시즌 삭제"}</button>` : ""}</span>
+        <span><button class="btn" data-act="closeModal">취소</button> <button class="btn gold" data-act="saveSeason">저장</button></span></div>`;
+  } else if (M.type === "backup") {
+    const b = S.bk || {};
+    html = `<h3>💾 데이터 백업 · 복원</h3>
+      <div class="hint">길드원, 공성전, 길드전, 강림, 덱, 프로필, 운영진 게시판, 건의함, 설정까지 <b>모든 기록</b>을 파일 하나로 저장해요. 다른 계정에 새로 만든 페이지에서 이 파일을 불러오면 그대로 옮겨져요.</div>
+      <div class="bkbox">
+        <b>1. 백업 파일 받기</b>
+        <div class="hint">내 컴퓨터에 .json 파일로 저장돼요. 계정을 옮기기 직전에 한 번 더 받아 두세요.</div>
+        <button class="btn gold" data-act="bkExport" ${b.busy ? "disabled" : ""}>백업 파일 받기</button>
+        ${b.json ? `<div class="hint" style="margin-top:8px">${b.saved ? `✓ ${esc(b.name)} 저장 (${b.count}건)` : "파일 저장이 막혔다면 아래 버튼으로 복사해서 메모장에 붙여넣고 .json으로 저장하세요."} <button class="btn sm" data-act="bkCopy">내용 복사</button></div>` : ""}
+      </div>
+      <div class="bkbox">
+        <b>2. 백업 파일 불러오기</b>
+        <div class="hint" style="color:var(--warn)">파일에 들어 있는 기록으로 <b>덮어써요</b>. 새 페이지로 옮길 때 쓰세요.</div>
+        ${readOnly ? '<div class="hint">읽기 전용이라 불러올 수 없어요.</div>' : `<label class="btn ${b.busy ? "disabled" : ""}" style="display:inline-block">백업 파일 선택<input type="file" id="bkFile" accept=".json,application/json" hidden></label>`}
+      </div>
+      ${b.busy ? `<div class="hint" style="color:var(--sweep)">${esc(b.busy)}</div>` : ""}${b.done ? `<div class="hint" style="color:var(--win)">✓ ${esc(b.done)}</div>` : ""}${b.err ? `<div class="hint" style="color:var(--loss)">${esc(b.err)}</div>` : ""}
+      <div style="text-align:right;margin-top:14px"><button class="btn" data-act="closeModal">닫기</button></div>`;
+  } else if (M.type === "logo") {
+    const logo = validLogo(S.cfg.logo) ? S.cfg.logo : "";
+    html = `<h3>로고 변경</h3>
+      <div class="hint">왼쪽 위 로고에 쓸 사진을 골라 주세요. 가운데 기준 정사각형으로 잘려서 저장되고, 같이 쓰는 사람 화면에도 똑같이 보여요.</div>
+      <div class="logoprev">${logo ? `<img src="${logo}" alt="로고">` : "7"}</div>
+      ${readOnly ? '<div class="hint">읽기 전용이라 바꿀 수 없어요.</div>' : `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <label class="btn gold" style="display:inline-block">사진 선택<input type="file" id="logoFile" accept="image/*" hidden></label>
+        ${logo ? '<button class="btn" data-act="logoReset">기본 로고로 되돌리기</button>' : ""}
+      </div>`}
+      <div style="text-align:right;margin-top:16px"><button class="btn" data-act="closeModal">닫기</button></div>`;
+  } else if (M.type === "descCfg") {
+    html = `<h3>강림 2주 주기 설정</h3>
+      <div class="hint">강림 한 시즌이 시작되는 <b>월요일</b> 하나를 골라 주세요. 그 날부터 2주(월~다음 주 일요일)씩 자동으로 나뉘고, 일요일이 기록일이 돼요.</div>
+      <label class="field"><span>기준 월요일</span><input type="date" data-k="dcf|anchor" value="${M.form.anchor}"></label>
+      ${M.form.anchor ? `<div class="hint">→ 시즌: ${mdw(mondayOf(M.form.anchor))} ~ ${mdw(addDays(mondayOf(M.form.anchor), 13))}${dow(M.form.anchor) !== 1 ? " (월요일로 맞춤)" : ""}</div>` : ""}
+      ${Object.keys(S.descent).length ? '<div class="hint" style="color:var(--warn)">이미 기록이 있어요. 주기를 바꾸면 기존 기록이 새 주기와 맞지 않아 표에서 안 보일 수 있어요.</div>' : ""}
+      <div style="text-align:right;margin-top:16px"><button class="btn" data-act="closeModal">취소</button> <button class="btn gold" data-act="saveDescCfg">저장</button></div>`;
+  }
+  renderInto(card, html);
+  wrap.hidden = false;
+}
+
+/* ================= events ================= */
+function nextSaturday(from) { let d = from; for (let i = 0; i < 7; i++) { if (dow(d) === 6) return d; d = addDays(d, 1); } return from; }
+const actions = {
+  openMembers: () => openModal({ type: "members" }),
+  logoModal: () => openModal({ type: "logo" }),
+  openBackup: () => { S.bk = null; openModal({ type: "backup" }); },
+  bkExport: () => exportBackup(),
+  bkCopy: async () => { try { await navigator.clipboard.writeText(S.bk.json); toast("복사했어요 — 메모장에 붙여넣고 .json으로 저장하세요"); } catch (e) { toast("복사가 막혔어요"); } },
+  bdOpen: () => { bd.open = true; renderAll(); setTimeout(() => { const n = $('[data-k="bd|title"]'); n && n.focus(); }, 30); },
+  bdCancel: () => { bd.open = false; renderAll(); },
+  bdFilter: el => { S.bdFilter = el.dataset.f; renderAll(); },
+  bdPost: () => {
+    if (!bd.author) { toast("작성자를 골라 주세요"); return; }
+    const title = bd.title.trim(), body = bd.body.trim();
+    if (!title) { toast("제목을 적어 주세요"); return; }
+    const id = "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    setDoc("board/" + id, { author: bd.author, cat: bd.cat, title: title.slice(0, 80), body: body.slice(0, 5000), c: Date.now(), uid: myId || null, pin: false, cm: {} });
+    bd.title = ""; bd.body = ""; bd.open = false; toast("글을 올렸어요"); renderAll();
+  },
+  bdPin: el => { const p = S.board[el.dataset.id]; if (!p) return; patchDoc("board/" + el.dataset.id, { pin: !p.pin }); },
+  bdEdit: el => { S.bdEdit = el.dataset.id; renderAll(); },
+  bdEditCancel: () => { if (S.bdEdit) delete editDraft[S.bdEdit]; S.bdEdit = null; renderAll(); },
+  bdEditSave: el => {
+    const id = el.dataset.id, p = S.board[id], ed = editDraft[id] || {};
+    const title = (ed.title ?? p.title).trim(); if (!title) { toast("제목을 적어 주세요"); return; }
+    patchDoc("board/" + id, { title: title.slice(0, 80), body: (ed.body ?? p.body ?? "").trim().slice(0, 5000), u: Date.now() });
+    delete editDraft[id]; S.bdEdit = null; toast("수정했어요"); renderAll();
+  },
+  bdDel: el => {
+    const id = el.dataset.id;
+    if (S.bdArm !== id) { S.bdArm = id; renderAll(); setTimeout(() => { if (S.bdArm === id) { S.bdArm = null; renderAll(); } }, 3000); return; }
+    S.bdArm = null; delDoc("board/" + id); toast("삭제했어요");
+  },
+  bdVote: el => { const id = el.dataset.id; cmtVote[id] = cmtVote[id] === el.dataset.v ? null : el.dataset.v; renderAll(); },
+  bdCmt: el => {
+    const id = el.dataset.id; const inp = document.querySelector(`[data-k="bdc|${id}"]`);
+    const body = ((inp && inp.value) || cmtDraft[id] || "").trim();
+    if (!bd.author) { toast("작성자를 골라 주세요"); return; }
+    if (!body && !cmtVote[id]) { toast("내용을 적어 주세요"); return; }
+    const cid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+    patchDoc("board/" + id, { cm: { [cid]: { author: bd.author, body: body.slice(0, 500), vote: cmtVote[id] || null, c: Date.now(), uid: myId || null } } });
+    cmtDraft[id] = ""; cmtVote[id] = null; if (inp) { inp.value = ""; inp.blur(); } renderAll();
+  },
+  bdCmtDel: el => {
+    const key = el.dataset.id + "/" + el.dataset.c;
+    if (S.bdArm !== key) { S.bdArm = key; renderAll(); setTimeout(() => { if (S.bdArm === key) { S.bdArm = null; renderAll(); } }, 3000); return; }
+    S.bdArm = null; patchDoc("board/" + el.dataset.id, { cm: { [el.dataset.c]: null } });
+  },
+  sugFilter: el => { S.sugFilter = el.dataset.f; renderAll(); },
+  sugAdd: () => {
+    const body = (sugDraft.body || "").trim();
+    if (!sugDraft.author) { toast("작성자를 골라 주세요"); return; }
+    if (!body) { toast("내용을 적어 주세요"); return; }
+    const id = "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    setDoc("suggestions/" + id, { author: sugDraft.author, cat: sugDraft.cat, body: body.slice(0, 2000), c: Date.now(), uid: myId || null, status: "new" });
+    sugDraft.body = ""; toast("건의를 올렸어요"); renderAll();
+  },
+  sugStatus: el => { patchDoc("suggestions/" + el.dataset.id, { status: el.dataset.v }); },
+  sugReply: el => {
+    const id = el.dataset.id; const ta = document.querySelector(`[data-k="rpd|${id}"]`);
+    const v = ((ta && ta.value) ?? replyDraft[id] ?? "").trim();
+    patchDoc("suggestions/" + id, { reply: v || null, ru: v ? Date.now() : null });
+    delete replyDraft[id]; toast(v ? "답변을 저장했어요" : "답변을 지웠어요");
+  },
+  sugDel: el => {
+    const id = el.dataset.id;
+    if (S.sugArm !== id) { S.sugArm = id; renderAll(); setTimeout(() => { if (S.sugArm === id) { S.sugArm = null; renderAll(); } }, 3000); return; }
+    S.sugArm = null; delDoc("suggestions/" + id); toast("삭제했어요");
+  },
+  heroqClear: () => { S.deckHeroes = ["", "", ""]; document.querySelectorAll('[data-k^="heroq|"]').forEach(n => n.value = ""); renderAll(); },
+  mlogFilter: el => { S.mlogFilter = el.dataset.f; renderAll(); },
+  mlogDel: el => {
+    const id = el.dataset.id;
+    if (S.mlogArm !== id) { S.mlogArm = id; renderAll(); setTimeout(() => { if (S.mlogArm === id) { S.mlogArm = null; renderAll(); } }, 3000); return; }
+    S.mlogArm = null; delDoc("mlog/" + id);
+  },
+  deckFilter: el => {
+    const c = el.dataset.c;
+    if (!c) S.deckSel = [];
+    else S.deckSel = S.deckSel.includes(c) ? S.deckSel.filter(x => x !== c) : [...S.deckSel, c];
+    renderAll();
+  },
+  deckCastle: el => {
+    if (!canWrite()) return;
+    const mid = el.dataset.mid, di = +el.dataset.di, c = el.dataset.c;
+    const ds = getDecks(mid); const d = ds[di];
+    if (d.c.includes(c)) d.c = d.c.filter(x => x !== c);
+    else {
+      const g = slotOf(c) ? slotOf(c).g : c;
+      // 번호를 고르면 같은 종류의 예전(번호 없는) 체크는 지움
+      d.c = SLOT_IDS.filter(x => x === c || d.c.includes(x)).concat(d.c.filter(x => LEGACY.includes(x) && x !== g));
+    }
+    setDoc("decks/" + mid, { d: ds });
+  },
+  toggleNameSort: () => { nameSort = !nameSort; try { localStorage.setItem("nameSort", nameSort ? "1" : "0"); } catch (e) {} toast(nameSort ? "모든 탭을 이름 가나다순으로 보여줘요" : "기본 순서로 돌아왔어요"); renderAll(); },
+  logoReset: () => { patchDoc("config/main", { logo: null }); toast("기본 로고로 되돌렸어요"); },
+  closeModal, closePop,
+  sgMonth: el => { S.empty.sg = null; S.siegeMonth = el.dataset.m; rememberMonth("sgMonth", el.dataset.m); ensureSiegeSub(); renderAll(); },
+  dcMonth: el => { S.empty.dc = null; S.descMonth = el.dataset.m; rememberMonth("dcMonth", el.dataset.m); renderAll(); },
+  delMonth: el => {
+    const key = el.dataset.kind + el.dataset.m;
+    if (S.armMonth !== key) {
+      S.armMonth = key; renderAll();
+      setTimeout(() => { if (S.armMonth === key) { S.armMonth = null; renderAll(); } }, 3000);
+      return;
+    }
+    S.armMonth = null; deleteMonth(el.dataset.kind, el.dataset.m);
+  },
+  sgSweep: el => siegeSweep(el.dataset.date, el.dataset.mid),
+  sgSweepDay: el => siegeSweepDay(el.dataset.date),
+  gwSeason: el => { S.gwSeason = el.dataset.id; S.empty.gw = null; renderAll(); },
+  sort: el => {
+    const sc = el.dataset.scope, k = el.dataset.k, cur = S.sort[sc];
+    S.sort[sc] = !cur || cur.k !== k ? { k, dir: "desc" } : cur.dir === "desc" ? { k, dir: "asc" } : null;
+    S.empty[sc] = null;
+    renderAll();
+  },
+  sortReset: el => { S.sort[el.dataset.scope] = null; renderAll(); },
+  sgWeek: el => { S.siegeWeek[S.siegeMonth] = el.dataset.w; S.empty.sg = null; renderAll(); },
+  emptyRefresh: el => { const sc = el.dataset.scope, e = S.empty[sc]; if (!e) return; setEmpty(sc, e.key, { sg: sgEmptyFn, dc: dcEmptyFn, gw: gwEmptyFn }[sc](e.key)); renderAll(); },
+  dcEmpty: () => { const sel = descRoundSel(S.descMonth).sel; if (S.empty.dc) S.empty.dc = null; else setEmpty("dc", sel, dcEmptyFn(sel)); renderAll(); },
+  dcRound: el => { S.descRound[S.descMonth] = el.dataset.s; S.empty.dc = null; renderAll(); },
+  gwCell: el => { const s = currentSeason(); if (!s || readOnly) return; openPop(el, { type: "gw", sid: s.id, date: el.dataset.date, mid: el.dataset.mid }); },
+  gwPick: el => {
+    const p = S.pop, s = S.gw[p.sid]; const e = gwEntry(s, p.date, p.mid) || [0, 0];
+    let [w, l] = e;
+    if (el.dataset.w != null) { w = +el.dataset.w; if (w + l > 5) l = 5 - w; }
+    if (el.dataset.l != null) { l = +el.dataset.l; if (w + l > 5) w = 5 - l; }
+    gwSet(p.sid, p.date, p.mid, [w, l]);
+    // 승과 패를 둘 다 고르면 자동으로 닫기 (5승 또는 5패면 나머지가 0으로 정해지므로 바로 닫기)
+    p.picked = p.picked || {};
+    p.picked[el.dataset.w != null ? "w" : "l"] = true;
+    if ((p.picked.w && p.picked.l) || w + l === 5 && (w === 5 || l === 5)) setTimeout(closePop, 120);
+  },
+  gwCheck: el => {
+    const s = currentSeason(); if (!s) return;
+    const k = gwChecks(s, el.dataset.mid); k[+el.dataset.i] = !k[+el.dataset.i];
+    patchDoc("gw/" + s.id, { k: { [el.dataset.mid]: k } });
+  },
+  gwClear: () => { const p = S.pop; gwSet(p.sid, p.date, p.mid, null); },
+  gwExSave: () => {
+    const p = S.pop; const inp = $('#pop [data-k="gwx"]');
+    const v = ((inp && inp.value) || "").trim().slice(0, 60) || "사유 있음";
+    if (inp) inp.blur();
+    patchDoc("gw/" + p.sid, { x: { [p.date]: { [p.mid]: v } } });
+    toast("사유를 등록했어요 — 이 경기 미참은 세지 않아요");
+  },
+  gwExClear: () => { const p = S.pop; patchDoc("gw/" + p.sid, { x: { [p.date]: { [p.mid]: null } } }); toast("사유를 해제했어요"); },
+  newSeason: () => {
+    const ss = seasonList(); const last = ss[ss.length - 1];
+    let start = todayStr();
+    if (last) { const d = gwDates(last); start = addDays(d[d.length - 1], 1); }
+    openModal({ type: "season", form: { name: `시즌 ${ss.length + 1}`, start: nextSaturday(start), games: 18 } });
+  },
+  editSeason: () => { const s = currentSeason(); if (!s) return; openModal({ type: "season", id: s.id, form: { name: s.name || "", start: s.start, games: s.games || 18 } }); },
+  saveSeason: () => {
+    const M = S.modal, f = M.form;
+    if (!f.start) { toast("시작일을 입력하세요"); return; }
+    const games = Math.max(1, Math.min(60, parseInt(f.games) || 18));
+    const name = (f.name || "").trim() || "시즌";
+    if (M.id) patchDoc("gw/" + M.id, { name, start: f.start, games });
+    else { const id = "s" + Date.now().toString(36); setDoc("gw/" + id, { name, start: f.start, games, c: Date.now(), r: {} }); S.gwSeason = id; }
+    closeModal();
+  },
+  delSeason: () => { const M = S.modal; if (!M.arm) { M.arm = true; renderModal(); return; } delDoc("gw/" + M.id); S.gwSeason = null; closeModal(); toast("시즌을 삭제했어요"); },
+  dcCell: el => { if (readOnly) return; openPop(el, { type: "dc", start: el.dataset.start, mid: el.dataset.mid }); },
+  dcSweep: () => {
+    const p = S.pop; const ns = nextSweep(p.start, p.mid); if (!ns) return;
+    const e = dEntry(p.start, p.mid) || {}; dcWrite(p.start, p.mid, { a: [...(e.a || []), { v: ns, s: true }], t: null });
+  },
+  dcAdd: () => {
+    const p = S.pop; const inp = $('#pop [data-k="dcadd"]'); const v = parseNum(inp.value);
+    if (v == null || isNaN(v)) { toast("숫자를 입력하세요 (예: 3500000, 350만)"); return; }
+    const e = dEntry(p.start, p.mid) || {}; inp.value = "";
+    dcWrite(p.start, p.mid, { a: [...(e.a || []), { v, s: false }], t: null });
+  },
+  dcDel: el => { const p = S.pop; const e = dEntry(p.start, p.mid) || {}; const a = [...(e.a || [])]; a.splice(+el.dataset.i, 1); dcWrite(p.start, p.mid, { a, t: e.t ?? null }); },
+  dcTot: () => {
+    const p = S.pop; const inp = $('#pop [data-k="dctot"]'); const v = parseNum(inp.value);
+    if (isNaN(v)) { toast("숫자를 입력하세요"); return; }
+    const e = dEntry(p.start, p.mid) || {}; inp.blur();
+    dcWrite(p.start, p.mid, { a: e.a || [], t: v });
+  },
+  dcClear: () => { const p = S.pop; dcWrite(p.start, p.mid, null); closePop(); },
+  descCfg: () => openModal({ type: "descCfg", form: { anchor: anchor() } }),
+  saveDescCfg: () => { const a = S.modal.form.anchor; if (!a) { toast("날짜를 고르세요"); return; } patchDoc("config/main", { descentAnchor: mondayOf(a) }); closeModal(); },
+  addMember: () => {
+    const inp = $('#modalCard [data-k="newmem"]'); const name = (inp.value || "").trim();
+    if (!name) { inp.focus(); return; }
+    const mem = memberList();
+    if (mem.length >= MAX_MEMBERS) { toast("최대 30명까지예요"); return; }
+    if (mem.some(m => m.name === name)) toast("같은 이름이 이미 있어요 (그래도 추가했어요)");
+    const o = mem.length ? Math.max(...mem.map(m => m.o)) + 1 : 1;
+    inp.value = "";
+    const nid = uid();
+    patchDoc("guild/members", { m: { [nid]: { name, o, c: Date.now(), j: todayStr() } } });
+    logMember("join", nid, { name });
+    setTimeout(() => { const n = $('#modalCard [data-k="newmem"]'); n && n.focus(); }, 30);
+  },
+  mvEdge: el => {
+    const mem = memberList(); if (mem.length < 2) return;
+    const os = mem.map(m => m.o);
+    const o = el.dataset.to === "top" ? Math.min(...os) - 1 : Math.max(...os) + 1;
+    patchDoc("guild/members", { m: { [el.dataset.id]: { o } } });
+  },
+  mvMember: el => {
+    const mem = memberList(); const i = mem.findIndex(m => m.id === el.dataset.id); const j = i + (+el.dataset.d);
+    if (i < 0 || j < 0 || j >= mem.length) return;
+    const a = mem[i], b = mem[j];
+    const oa = a.o === b.o ? a.o + (+el.dataset.d) : b.o, ob = a.o;
+    patchDoc("guild/members", { m: { [a.id]: { o: oa }, [b.id]: { o: ob } } });
+  },
+  delMember: el => {
+    const id = el.dataset.id;
+    if (S.modal.arm !== id) { S.modal.arm = id; renderModal(); return; }
+    const old = S.members[id];
+    S.modal.arm = null; patchDoc("guild/members", { m: { [id]: null } }); toast("삭제했어요");
+    if (old && old.name) logMember("leave", id, { name: old.name, joined: old.j || null });
+  },
+};
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if (el && !el.disabled) { const f = actions[el.dataset.act]; if (f) { e.preventDefault(); f(el); return; } }
+  if (S.pop && !e.target.closest("#pop")) closePop();
+  if (e.target === $("#modal")) closeModal();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (S.pop) closePop(); else if (S.modal) closeModal(); }
+  const t = e.target; if (!t.dataset || !t.dataset.k) return;
+  const k = t.dataset.k;
+  if (e.key === "Enter" && !e.isComposing) {
+    if (k === "newmem") { e.preventDefault(); actions.addMember(); }
+    else if (k === "dcadd") { e.preventDefault(); actions.dcAdd(); }
+    else if (k === "gwx") { e.preventDefault(); actions.gwExSave(); }
+    else if (k.startsWith("bdc|") && k !== "bdc|author") { e.preventDefault(); actions.bdCmt({ dataset: { id: k.slice(4) } }); }
+    else if (k === "dctot") { e.preventDefault(); actions.dcTot(); }
+    else if (k.startsWith("sg|")) {
+      e.preventDefault();
+      const col = [...document.querySelectorAll(`#main input[data-col="${t.dataset.col}"]`)];
+      const i = col.indexOf(t); const n = col[i + (e.shiftKey ? -1 : 1)];
+      if (n) n.focus(); else t.blur();
+    } else if (k.startsWith("pf|") && k.endsWith("|power")) {
+      e.preventDefault();
+      const col = [...document.querySelectorAll('#main input[data-k$="|power"]')];
+      const n = col[col.indexOf(t) + (e.shiftKey ? -1 : 1)]; if (n) n.focus(); else t.blur();
+    } else if (k.startsWith("mn|") || k.startsWith("dk|") && t.tagName === "INPUT") { e.preventDefault(); t.blur(); }
+  }
+});
+document.addEventListener("input", e => {
+  const t = e.target, k = t.dataset && t.dataset.k; if (!k) return;
+  if (k.startsWith("dk|") && /\|(h\d|r\d|p)$/.test(k) && /[A-Za-z]/.test(t.value)) {
+    // 영웅·반지·펫 칸에는 영어 입력 막기 (한/영 전환 안 하고 친 경우)
+    const pos = t.selectionStart, before = t.value.slice(0, pos).replace(/[A-Za-z]/g, "");
+    t.value = t.value.replace(/[A-Za-z]/g, "");
+    try { t.setSelectionRange(before.length, before.length); } catch (err) {}
+    const now = Date.now(); if (!window._enWarn || now - window._enWarn > 2500) { window._enWarn = now; toast("영어는 입력할 수 없어요 — 한/영 키로 한글로 바꿔 주세요"); }
+    return;
+  }
+  if (k === "deckq") { S.deckQ = t.value; renderAll(); }
+  else if (k === "mlogq") { S.mlogQ = t.value; renderAll(); }
+  else if (k.startsWith("heroq|")) { S.deckHeroes[+k.slice(6)] = t.value; renderAll(); }
+  else if (k === "sgd|body") { sugDraft.body = t.value; }
+  else if (k === "bd|title") { bd.title = t.value; }
+  else if (k === "bd|body") { bd.body = t.value; }
+  else if (k.startsWith("bdc|") && k !== "bdc|author") { cmtDraft[k.slice(4)] = t.value; }
+  else if (k.startsWith("bde|")) { const [, id, f] = k.split("|"); (editDraft[id] = editDraft[id] || {})[f] = t.value; }
+  else if (k.startsWith("rpd|")) { replyDraft[k.slice(4)] = t.value; }
+  else if (k.startsWith("sf|")) { S.modal.form[k.slice(3)] = t.value; schedule(); }
+  else if (k.startsWith("dcf|")) { S.modal.form.anchor = t.value; schedule(); }
+});
+document.addEventListener("change", async e => {
+  const t = e.target;
+  if (t.id === "bkFile") {
+    const f = t.files && t.files[0]; t.value = ""; if (!f) return;
+    importBackup(f); return;
+  }
+  if (t.id === "logoFile") {
+    const f = t.files && t.files[0]; t.value = ""; if (!f) return;
+    try { const logo = await makeLogo(f); patchDoc("config/main", { logo }); toast("로고를 바꿨어요"); }
+    catch (err) { toast(err.message || "업로드 실패"); }
+    return;
+  }
+  const k = t.dataset && t.dataset.k; if (!k) return;
+  const parts = k.split("|");
+  if (parts[0] === "sg") {
+    const [, date, mid] = parts; const v = parseNum(t.value);
+    if (isNaN(v)) { toast("숫자로 입력하세요 (예: 12345678, 1234만, 1.2억)"); schedule(); return; }
+    const cur = sv(date, mid);
+    if (v == null) { if (cur) patchDoc("siege/" + date, { m: { [mid]: null } }, { date }); return; }
+    if (cur && cur.v === v && !cur.s) { t.value = fmtNum(v); return; }
+    patchDoc("siege/" + date, { m: { [mid]: { v, s: false } } }, { date });
+    t.value = fmtNum(v);
+  } else if (k === "bd|author" || k === "bdc|author") { bd.author = t.value; try { localStorage.setItem("bdAuthor", t.value); } catch (e) {} renderAll(); }
+  else if (k === "bd|cat") { bd.cat = t.value; renderAll(); }
+  else if (k === "sgd|author") { sugDraft.author = t.value; try { localStorage.setItem("sugAuthor", t.value); } catch (e) {} }
+  else if (k === "sgd|cat") { sugDraft.cat = t.value; }
+  else if (parts[0] === "dupd") { const v = /^\d{4}-\d\d-\d\d$/.test(t.value) ? t.value : null; patchDoc("config/main", { deckUpd: { [parts[1]]: v } }); }
+  else if (parts[0] === "pf") { pfChange(t, parts[1], parts[2]); }
+  else if (k === "sgview") { S.siegeMember = t.value; renderAll(); }
+  else if (k === "empty|sg") { setEmpty("sg", t.value, sgEmptyFn(t.value)); renderAll(); }
+  else if (k === "empty|gw") { setEmpty("gw", t.value, gwEmptyFn(t.value)); renderAll(); }
+  else if (parts[0] === "mj") {
+    const v = /^\d{4}-\d\d-\d\d$/.test(t.value) ? t.value : null;
+    patchDoc("guild/members", { m: { [parts[1]]: { j: v } } });
+  }
+  else if (parts[0] === "mn") {
+    const name = t.value.trim(); const id = parts[1];
+    if (!name) { toast("이름은 비울 수 없어요"); schedule(); return; }
+    if (S.members[id] && S.members[id].name !== name) {
+      const from = S.members[id].name;
+      patchDoc("guild/members", { m: { [id]: { name } } });
+      logMember("rename", id, { from, to: name, name });
+    }
+  } else if (parts[0] === "dk") {
+    const [, mid, di, f] = parts; const ds = getDecks(mid); const d = ds[+di];
+    const v = (/^(h\d|r\d|p)$/.test(f) ? t.value.replace(/[A-Za-z]/g, "") : t.value).trim();
+    if (f === "p") { if (d.p === v) return; d.p = v; }
+    else if (f === "s") { if (d.s === v) return; d.s = v; }
+    else if (f === "m") { if (d.m === t.value) return; d.m = t.value; }
+    else if (f[0] === "r") { const ri = +f.slice(1); if (d.r[ri] === v) return; d.r[ri] = v; }
+    else { const hi = +f.slice(1); if (d.h[hi] === v) return; d.h[hi] = v; }
+    setDoc("decks/" + mid, { d: ds });
+  }
+});
+// 사용자가 직접 스크롤할 때만 팝업 닫기 (화면 갱신 때 스크롤 위치를 복원하는 건 무시)
+const userScrollClose = e => { if (S.pop && e.target.closest && e.target.closest(".wrap") && !e.target.closest("#pop")) closePop(); };
+window.addEventListener("wheel", userScrollClose, { passive: true, capture: true });
+window.addEventListener("touchmove", userScrollClose, { passive: true, capture: true });
+function route() {
+  const h = location.hash.replace("#", "");
+  S.tab = ["siege", "gw", "descent", "decks", "profile", "mlog", "board", "suggest", "notes"].includes(h) ? h : "siege";
+  S.pop = null;
+  if (S.tab === "notes") { try { localStorage.setItem("lastNote", NOTES[0].v); } catch (e) {} }
+  if (S.lastTab === "board" && S.tab !== "board") { try { localStorage.setItem("lastBd", String(Date.now())); } catch (e) {} }
+  if (S.lastTab === "suggest" && S.tab !== "suggest") { try { localStorage.setItem("lastSug", String(Date.now())); } catch (e) {} }
+  S.lastTab = S.tab;
+  renderAll();
+}
+window.addEventListener("hashchange", route);
+document.querySelectorAll("#tabs a").forEach(a => a.addEventListener("click", e => { e.preventDefault(); if (location.hash !== "#" + a.dataset.tab) location.hash = a.dataset.tab; else route(); }));
+route();
+init();
+</script>
+</body>
+</html>
